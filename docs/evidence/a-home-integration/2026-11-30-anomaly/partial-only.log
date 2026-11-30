@@ -1,0 +1,30 @@
+[21:46:59.455] PROXY CONNECT abeacdataort-stsdk.vivo.com.cn:443 -> FORWARD
+[21:47:00.156] PROXY CONNECT vcode-od.vivo.com.cn:443 -> FORWARD
+[21:47:00.767] PROXY CONNECT jw.stu.edu.cn:443 -> FORWARD
+[21:47:04.762] TAP '刷新' at (1252, 744)
+[21:47:05.405] PROXY saw my.stu.edu.cn:443 after COURSES succeeded -> enabling airplane mode NOW!
+[21:47:05.450] PROXY CONNECT my.stu.edu.cn:443 -> REJECTED (SSLError)
+[21:47:05.813] PROXY CONNECT wifi.vivo.com.cn:443 -> FORWARD
+[21:47:05.845] PROXY CONNECT mobile-nlp.vivo.com.cn:443 -> FORWARD
+[21:47:05.874] PROXY CONNECT stappupgrade.vivo.com.cn:443 -> FORWARD
+[21:47:05.906] PROXY CONNECT appupgrade.vivo.com.cn:443 -> FORWARD
+[21:47:05.962] PROXY CONNECT my.stu.edu.cn:443 -> REJECTED (SSLError)
+[21:47:06.003] PROXY CONNECT aps.amap.com:443 -> FORWARD
+[21:47:06.030] PROXY CONNECT cnloc.map.baidu.com:443 -> FORWARD
+[21:47:06.148] PROXY CONNECT kernelapi.vivo.com.cn:443 -> FORWARD
+[21:47:06.305] PROXY CONNECT stappupgrade.vivo.com.cn:443 -> FORWARD
+[21:47:06.971] PROXY CONNECT my.stu.edu.cn:443 -> REJECTED (SSLError)
+[21:47:11.215] SCREENSHOT saved: 01-partial-banner.png (223851 bytes)
+[21:47:13.450] TAP '查看详情' at (879, 728)
+[21:47:14.737] PROXY CONNECT vcode-api.vivo.com.cn:443 -> FORWARD
+[21:47:14.737] PROXY CONNECT vcode-api.vivo.com.cn:443 -> FORWARD
+[21:47:14.738] PROXY CONNECT vcode-od.vivo.com.cn:443 -> FORWARD
+[21:47:14.763] PROXY CONNECT vcode-od.vivo.com.cn:443 -> FORWARD
+[21:47:17.106] SCREENSHOT saved: 02-partial-details.png (241117 bytes)
+[21:47:19.443] TAP '知道了' at (1131, 2198)
+[21:47:20.052] PARTIAL RESULT: passed=True | courses=IDLE(2026-11-30T13:47:05.033629Z) tasks=OFFLINE/OFFLINE
+[21:47:20.218] Disabled airplane mode & cleared proxy; waiting 6s for Wi-Fi/5G reconnection...
+[21:47:28.465] TAP '重试同步' at (265, 728)
+[21:47:34.720] SCREENSHOT saved: 03-partial-recovered.png (211691 bytes)
+[21:47:34.720] PARTIAL RECOVERY RESULT: passed=True
+[21:47:34.970] CLEANUP VERIFIED: airplane_mode=disabled | http_proxy=:0

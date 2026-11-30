@@ -1,0 +1,41 @@
+[21:43:14.651] Started TLS-fault proxy on 127.0.0.1:8888
+[21:43:14.752] Configured adb reverse + device http_proxy=127.0.0.1:8888
+[21:43:14.752] === SCENARIO 1: REAL-SCHOOL PARTIAL SUCCESS ===
+[21:43:14.908] PROXY CONNECT abeacdataort-stsdk.vivo.com.cn:443 -> FORWARD (mode=partial)
+[21:43:15.582] PROXY CONNECT vcode-od.vivo.com.cn:443 -> FORWARD (mode=partial)
+[21:43:16.198] PROXY CONNECT jw.stu.edu.cn:443 -> FORWARD (mode=partial)
+[21:43:20.256] TAP '刷新' at (1252, 744)
+[21:43:20.962] PROXY CONNECT my.stu.edu.cn:443 -> UNTRUSTED-TLS-REJECT (partial-block-tasks; client rejected: SSLError)
+[21:43:43.904] PROXY CONNECT www.google.com:443 -> FORWARD (mode=partial)
+[21:43:56.595] SCREENSHOT saved: 01-partial-banner.png (204050 bytes)
+[21:44:05.572] TAP FAILED: '查看详情' not found
+[21:44:09.429] SCREENSHOT saved: 02-partial-details.png (203220 bytes)
+[21:44:15.368] TAP FAILED: '知道了' not found
+[21:44:15.969] SCENARIO 1 RESULT: passed=False | courses=IDLE tasks=IDLE/None
+[21:44:15.969] === SCENARIO 1B: RETRY RECOVERY FROM PARTIAL ===
+[21:44:24.974] TAP FAILED: '重试同步' not found
+[21:44:27.444] TAP '刷新' at (1252, 744)
+[21:44:27.474] PROXY CONNECT jw.stu.edu.cn:443 -> FORWARD (mode=passthrough)
+[21:44:36.586] SCREENSHOT saved: 03-partial-recovered.png (206743 bytes)
+[21:44:36.586] SCENARIO 1B RESULT: passed=True
+[21:44:36.587] === SCENARIO 2: REAL WEAK-NETWORK DELAY + FAILURE + NON-BLOCKING UI ===
+[21:44:36.743] PROXY CONNECT abeacdataort-stsdk.vivo.com.cn:443 -> FORWARD (mode=drop)
+[21:44:37.468] PROXY CONNECT vcode-od.vivo.com.cn:443 -> FORWARD (mode=drop)
+[21:44:38.038] PROXY CONNECT jw.stu.edu.cn:443 -> WEAKNET DELAY 5.0s then UNTRUSTED-TLS-REJECT
+[21:44:42.273] SCREENSHOT saved: 04-weaknet-syncing-home.png (211385 bytes)
+[21:44:43.061] PROXY CONNECT jw.stu.edu.cn:443 -> UNTRUSTED-TLS-REJECT (weaknet-drop; client rejected: SSLError)
+[21:44:44.617] TAP '课表' at (535, 3000)
+[21:44:46.557] PROXY CONNECT mobile-nlp.vivo.com.cn:443 -> FORWARD (mode=drop)
+[21:44:46.559] PROXY CONNECT aps.amap.com:443 -> FORWARD (mode=drop)
+[21:44:48.033] SCREENSHOT saved: 05-weaknet-interactive-courses.png (218892 bytes)
+[21:44:50.456] TAP '首页' at (167, 3000)
+[21:44:54.357] SCREENSHOT saved: 06-weaknet-failed.png (210055 bytes)
+[21:44:54.357] SCENARIO 2 RESULT: passed=True | records=[('COURSES', 'OFFLINE', 'OFFLINE'), ('TASKS', 'OFFLINE', 'OFFLINE')]
+[21:44:54.357] === SCENARIO 2B: RECOVERY AFTER NETWORK RESTORED ===
+[21:44:56.712] TAP '重试同步' at (265, 728)
+[21:44:57.674] PROXY CONNECT my.stu.edu.cn:443 -> FORWARD (mode=passthrough)
+[21:44:58.761] PROXY CONNECT picanalysis.vivo.com.cn:443 -> FORWARD (mode=passthrough)
+[21:45:04.951] SCREENSHOT saved: 07-weaknet-recovered.png (204235 bytes)
+[21:45:04.951] SCENARIO 2B RESULT: passed=True
+[21:45:04.951] CLEANUP: Restoring device http_proxy and removing adb reverse...
+[21:45:05.095] CLEANUP DONE: device http_proxy=:0

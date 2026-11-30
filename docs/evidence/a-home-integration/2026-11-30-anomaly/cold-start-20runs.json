@@ -1,0 +1,145 @@
+{
+  "captured_at": "2026-11-30T21:10:58+08:00",
+  "device": "vivo V2505A / Android 16 / API 36",
+  "app_version": "0.2.0 (versionCode 2, debug build)",
+  "data_scale": {
+    "semesters": 1,
+    "periods": 0,
+    "courses": 10,
+    "schedules": 13,
+    "tasks": 14,
+    "sync_records": 2,
+    "tombstones": 0,
+    "school_course_cache": 12
+  },
+  "condition": "cached SQLite cold start (am force-stop + am start -W, 20 runs)",
+  "count": 20,
+  "min_ms": 181,
+  "median_ms": 194.5,
+  "mean_ms": 194.8,
+  "p90_ms": 203,
+  "p95_ms": 207,
+  "max_ms": 209,
+  "samples": [
+    {
+      "run": 1,
+      "launch_state": "COLD",
+      "total_ms": 191,
+      "wait_ms": 196
+    },
+    {
+      "run": 2,
+      "launch_state": "COLD",
+      "total_ms": 189,
+      "wait_ms": 191
+    },
+    {
+      "run": 3,
+      "launch_state": "COLD",
+      "total_ms": 194,
+      "wait_ms": 195
+    },
+    {
+      "run": 4,
+      "launch_state": "COLD",
+      "total_ms": 207,
+      "wait_ms": 213
+    },
+    {
+      "run": 5,
+      "launch_state": "COLD",
+      "total_ms": 191,
+      "wait_ms": 197
+    },
+    {
+      "run": 6,
+      "launch_state": "COLD",
+      "total_ms": 194,
+      "wait_ms": 198
+    },
+    {
+      "run": 7,
+      "launch_state": "COLD",
+      "total_ms": 198,
+      "wait_ms": 207
+    },
+    {
+      "run": 8,
+      "launch_state": "COLD",
+      "total_ms": 209,
+      "wait_ms": 214
+    },
+    {
+      "run": 9,
+      "launch_state": "COLD",
+      "total_ms": 183,
+      "wait_ms": 188
+    },
+    {
+      "run": 10,
+      "launch_state": "COLD",
+      "total_ms": 199,
+      "wait_ms": 202
+    },
+    {
+      "run": 11,
+      "launch_state": "COLD",
+      "total_ms": 184,
+      "wait_ms": 186
+    },
+    {
+      "run": 12,
+      "launch_state": "COLD",
+      "total_ms": 200,
+      "wait_ms": 204
+    },
+    {
+      "run": 13,
+      "launch_state": "COLD",
+      "total_ms": 203,
+      "wait_ms": 206
+    },
+    {
+      "run": 14,
+      "launch_state": "COLD",
+      "total_ms": 192,
+      "wait_ms": 195
+    },
+    {
+      "run": 15,
+      "launch_state": "COLD",
+      "total_ms": 190,
+      "wait_ms": 193
+    },
+    {
+      "run": 16,
+      "launch_state": "COLD",
+      "total_ms": 181,
+      "wait_ms": 183
+    },
+    {
+      "run": 17,
+      "launch_state": "COLD",
+      "total_ms": 203,
+      "wait_ms": 207
+    },
+    {
+      "run": 18,
+      "launch_state": "COLD",
+      "total_ms": 196,
+      "wait_ms": 200
+    },
+    {
+      "run": 19,
+      "launch_state": "COLD",
+      "total_ms": 198,
+      "wait_ms": 201
+    },
+    {
+      "run": 20,
+      "launch_state": "COLD",
+      "total_ms": 195,
+      "wait_ms": 203
+    }
+  ]
+}

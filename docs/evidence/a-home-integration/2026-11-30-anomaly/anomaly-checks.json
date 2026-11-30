@@ -1,0 +1,458 @@
+{
+  "device": "vivo V2505A / Android 16 / API 36",
+  "steps": [
+    {
+      "name": "real_school_partial_success",
+      "passed": false,
+      "courses_before_ts": "2026-11-30T13:35:00.221832Z",
+      "courses_after": {
+        "module": "COURSES",
+        "schoolId": "stu",
+        "status": "IDLE",
+        "lastSuccessAt": "2026-11-30T13:35:39.208636Z",
+        "errorCode": null,
+        "inserted": 0,
+        "updated": 0,
+        "protectedCount": 0
+      },
+      "tasks_after": {
+        "module": "TASKS",
+        "schoolId": "stu",
+        "status": "IDLE",
+        "lastSuccessAt": "2026-11-30T13:35:41.275252Z",
+        "errorCode": null,
+        "inserted": 0,
+        "updated": 0,
+        "protectedCount": 4
+      },
+      "banner_seen": false,
+      "details_opened": false,
+      "details_texts": [
+        "查看课表 →",
+        "课表"
+      ],
+      "protected_preserved": true
+    },
+    {
+      "name": "partial_retry_recovery",
+      "passed": true,
+      "sync_records": [
+        {
+          "module": "COURSES",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:20.485359Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 0
+        },
+        {
+          "module": "TASKS",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:22.123285Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 5
+        }
+      ],
+      "protected_preserved": true
+    },
+    {
+      "name": "weak_network_drop_and_nonblocking",
+      "passed": false,
+      "syncing_seen": true,
+      "courses_tab_interactive": true,
+      "sync_records": [
+        {
+          "module": "COURSES",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:20.485359Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 0
+        },
+        {
+          "module": "TASKS",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:22.123285Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 5
+        }
+      ],
+      "banner_texts": [],
+      "protected_preserved": true
+    },
+    {
+      "name": "weak_network_recovery",
+      "passed": true,
+      "sync_records": [
+        {
+          "module": "COURSES",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:58.623957Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 0
+        },
+        {
+          "module": "TASKS",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:37:00.402397Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 5
+        }
+      ],
+      "protected_preserved": true
+    },
+    {
+      "name": "logout_during_active_sync",
+      "passed": true,
+      "syncing_before_logout": true,
+      "school_disconnected": true,
+      "sync_records_after": [
+        {
+          "module": "COURSES",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:58.623957Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 0
+        },
+        {
+          "module": "TASKS",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:37:00.402397Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 5
+        }
+      ],
+      "refresh_opened_school_select": true,
+      "protected_preserved": true,
+      "counts_preserved": true
+    }
+  ],
+  "integrity_checks": {
+    "start": {
+      "tag": "00_start",
+      "captured_at": "2026-11-30T21:35:31+08:00",
+      "counts": {
+        "semesters": 1,
+        "courses": 10,
+        "schedules": 13,
+        "tasks": 16,
+        "sync_records": 2,
+        "tombstones": 0,
+        "school_course_cache": 12
+      },
+      "protected_count": 8,
+      "protected_hashes": {
+        "494bc3ed-3d27-4e32-8942-9d8ca6e4c765": "af88e94c3310cd51",
+        "6596fb7d-e2fd-4e5d-b727-e013f2f0ac92": "fdedb919194edf45",
+        "86429c14-a1c0-4679-8f45-81361dc91771": "0a17e1ac24f0e0e5",
+        "98599ff1-219a-4892-a29e-2b5cdf09c535": "8a85ce8b96bb7232",
+        "c51a5825-69a8-4c52-9a56-ad1fd3d9b962": "93b77819f79af6a6",
+        "dc14c4ab-c0f9-4b49-bf52-3927faf843d5": "318b353cd2058d1e",
+        "f7a1636f-5acc-4adc-815d-870022a300b5": "aaa48a993db4d680",
+        "fa12cf10-a4f7-486a-8d2a-16a026d7faf5": "815842537ffe72a8"
+      },
+      "sync_records": [
+        {
+          "module": "COURSES",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:35:00.221832Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 0
+        },
+        {
+          "module": "TASKS",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:35:02.230607Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 4
+        }
+      ],
+      "datastore_tokens": [
+        "onboarding_complete",
+        "school_id",
+        "stu"
+      ]
+    },
+    "after_partial": {
+      "tag": "poll",
+      "captured_at": "2026-11-30T21:35:42+08:00",
+      "counts": {
+        "semesters": 1,
+        "courses": 10,
+        "schedules": 13,
+        "tasks": 16,
+        "sync_records": 2,
+        "tombstones": 0,
+        "school_course_cache": 12
+      },
+      "protected_count": 8,
+      "protected_hashes": {
+        "494bc3ed-3d27-4e32-8942-9d8ca6e4c765": "af88e94c3310cd51",
+        "6596fb7d-e2fd-4e5d-b727-e013f2f0ac92": "fdedb919194edf45",
+        "86429c14-a1c0-4679-8f45-81361dc91771": "0a17e1ac24f0e0e5",
+        "98599ff1-219a-4892-a29e-2b5cdf09c535": "8a85ce8b96bb7232",
+        "c51a5825-69a8-4c52-9a56-ad1fd3d9b962": "93b77819f79af6a6",
+        "dc14c4ab-c0f9-4b49-bf52-3927faf843d5": "318b353cd2058d1e",
+        "f7a1636f-5acc-4adc-815d-870022a300b5": "aaa48a993db4d680",
+        "fa12cf10-a4f7-486a-8d2a-16a026d7faf5": "815842537ffe72a8"
+      },
+      "sync_records": [
+        {
+          "module": "COURSES",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:35:39.208636Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 0
+        },
+        {
+          "module": "TASKS",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:35:41.275252Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 4
+        }
+      ],
+      "datastore_tokens": [
+        "onboarding_complete",
+        "school_id",
+        "stu"
+      ]
+    },
+    "after_partial_recovery": {
+      "tag": "poll",
+      "captured_at": "2026-11-30T21:36:23+08:00",
+      "counts": {
+        "semesters": 1,
+        "courses": 10,
+        "schedules": 13,
+        "tasks": 16,
+        "sync_records": 2,
+        "tombstones": 0,
+        "school_course_cache": 12
+      },
+      "protected_count": 8,
+      "protected_hashes": {
+        "494bc3ed-3d27-4e32-8942-9d8ca6e4c765": "af88e94c3310cd51",
+        "6596fb7d-e2fd-4e5d-b727-e013f2f0ac92": "fdedb919194edf45",
+        "86429c14-a1c0-4679-8f45-81361dc91771": "0a17e1ac24f0e0e5",
+        "98599ff1-219a-4892-a29e-2b5cdf09c535": "8a85ce8b96bb7232",
+        "c51a5825-69a8-4c52-9a56-ad1fd3d9b962": "93b77819f79af6a6",
+        "dc14c4ab-c0f9-4b49-bf52-3927faf843d5": "318b353cd2058d1e",
+        "f7a1636f-5acc-4adc-815d-870022a300b5": "aaa48a993db4d680",
+        "fa12cf10-a4f7-486a-8d2a-16a026d7faf5": "815842537ffe72a8"
+      },
+      "sync_records": [
+        {
+          "module": "COURSES",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:20.485359Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 0
+        },
+        {
+          "module": "TASKS",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:22.123285Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 5
+        }
+      ],
+      "datastore_tokens": [
+        "onboarding_complete",
+        "school_id",
+        "stu"
+      ]
+    },
+    "after_weak_fail": {
+      "tag": "poll",
+      "captured_at": "2026-11-30T21:36:41+08:00",
+      "counts": {
+        "semesters": 1,
+        "courses": 10,
+        "schedules": 13,
+        "tasks": 16,
+        "sync_records": 2,
+        "tombstones": 0,
+        "school_course_cache": 12
+      },
+      "protected_count": 8,
+      "protected_hashes": {
+        "494bc3ed-3d27-4e32-8942-9d8ca6e4c765": "af88e94c3310cd51",
+        "6596fb7d-e2fd-4e5d-b727-e013f2f0ac92": "fdedb919194edf45",
+        "86429c14-a1c0-4679-8f45-81361dc91771": "0a17e1ac24f0e0e5",
+        "98599ff1-219a-4892-a29e-2b5cdf09c535": "8a85ce8b96bb7232",
+        "c51a5825-69a8-4c52-9a56-ad1fd3d9b962": "93b77819f79af6a6",
+        "dc14c4ab-c0f9-4b49-bf52-3927faf843d5": "318b353cd2058d1e",
+        "f7a1636f-5acc-4adc-815d-870022a300b5": "aaa48a993db4d680",
+        "fa12cf10-a4f7-486a-8d2a-16a026d7faf5": "815842537ffe72a8"
+      },
+      "sync_records": [
+        {
+          "module": "COURSES",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:20.485359Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 0
+        },
+        {
+          "module": "TASKS",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:22.123285Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 5
+        }
+      ],
+      "datastore_tokens": [
+        "onboarding_complete",
+        "school_id",
+        "stu"
+      ]
+    },
+    "after_weak_recovery": {
+      "tag": "poll",
+      "captured_at": "2026-11-30T21:37:01+08:00",
+      "counts": {
+        "semesters": 1,
+        "courses": 10,
+        "schedules": 13,
+        "tasks": 16,
+        "sync_records": 2,
+        "tombstones": 0,
+        "school_course_cache": 12
+      },
+      "protected_count": 8,
+      "protected_hashes": {
+        "494bc3ed-3d27-4e32-8942-9d8ca6e4c765": "af88e94c3310cd51",
+        "6596fb7d-e2fd-4e5d-b727-e013f2f0ac92": "fdedb919194edf45",
+        "86429c14-a1c0-4679-8f45-81361dc91771": "0a17e1ac24f0e0e5",
+        "98599ff1-219a-4892-a29e-2b5cdf09c535": "8a85ce8b96bb7232",
+        "c51a5825-69a8-4c52-9a56-ad1fd3d9b962": "93b77819f79af6a6",
+        "dc14c4ab-c0f9-4b49-bf52-3927faf843d5": "318b353cd2058d1e",
+        "f7a1636f-5acc-4adc-815d-870022a300b5": "aaa48a993db4d680",
+        "fa12cf10-a4f7-486a-8d2a-16a026d7faf5": "815842537ffe72a8"
+      },
+      "sync_records": [
+        {
+          "module": "COURSES",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:58.623957Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 0
+        },
+        {
+          "module": "TASKS",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:37:00.402397Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 5
+        }
+      ],
+      "datastore_tokens": [
+        "onboarding_complete",
+        "school_id",
+        "stu"
+      ]
+    },
+    "after_logout_during_sync": {
+      "tag": "after_logout_during_sync",
+      "captured_at": "2026-11-30T21:37:24+08:00",
+      "counts": {
+        "semesters": 1,
+        "courses": 10,
+        "schedules": 13,
+        "tasks": 16,
+        "sync_records": 2,
+        "tombstones": 0,
+        "school_course_cache": 12
+      },
+      "protected_count": 8,
+      "protected_hashes": {
+        "494bc3ed-3d27-4e32-8942-9d8ca6e4c765": "af88e94c3310cd51",
+        "6596fb7d-e2fd-4e5d-b727-e013f2f0ac92": "fdedb919194edf45",
+        "86429c14-a1c0-4679-8f45-81361dc91771": "0a17e1ac24f0e0e5",
+        "98599ff1-219a-4892-a29e-2b5cdf09c535": "8a85ce8b96bb7232",
+        "c51a5825-69a8-4c52-9a56-ad1fd3d9b962": "93b77819f79af6a6",
+        "dc14c4ab-c0f9-4b49-bf52-3927faf843d5": "318b353cd2058d1e",
+        "f7a1636f-5acc-4adc-815d-870022a300b5": "aaa48a993db4d680",
+        "fa12cf10-a4f7-486a-8d2a-16a026d7faf5": "815842537ffe72a8"
+      },
+      "sync_records": [
+        {
+          "module": "COURSES",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:36:58.623957Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 0
+        },
+        {
+          "module": "TASKS",
+          "schoolId": "stu",
+          "status": "IDLE",
+          "lastSuccessAt": "2026-11-30T13:37:00.402397Z",
+          "errorCode": null,
+          "inserted": 0,
+          "updated": 0,
+          "protectedCount": 5
+        }
+      ],
+      "datastore_tokens": [
+        "onboarding_complete"
+      ]
+    }
+  }
+}

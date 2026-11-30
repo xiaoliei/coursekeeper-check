@@ -1,0 +1,136 @@
+{
+  "device": "vivo V2505A / Android 16 / API 36",
+  "start": {
+    "tag": "00_start",
+    "captured_at": "2026-11-30T21:46:59+08:00",
+    "counts": {
+      "semesters": 1,
+      "courses": 10,
+      "schedules": 13,
+      "tasks": 16,
+      "sync_records": 2,
+      "tombstones": 0,
+      "school_course_cache": 12
+    },
+    "protected_count": 8,
+    "protected_hashes": {
+      "494bc3ed-3d27-4e32-8942-9d8ca6e4c765": "af88e94c3310cd51",
+      "6596fb7d-e2fd-4e5d-b727-e013f2f0ac92": "fdedb919194edf45",
+      "86429c14-a1c0-4679-8f45-81361dc91771": "0a17e1ac24f0e0e5",
+      "98599ff1-219a-4892-a29e-2b5cdf09c535": "8a85ce8b96bb7232",
+      "c51a5825-69a8-4c52-9a56-ad1fd3d9b962": "93b77819f79af6a6",
+      "dc14c4ab-c0f9-4b49-bf52-3927faf843d5": "318b353cd2058d1e",
+      "f7a1636f-5acc-4adc-815d-870022a300b5": "aaa48a993db4d680",
+      "fa12cf10-a4f7-486a-8d2a-16a026d7faf5": "815842537ffe72a8"
+    },
+    "sync_records": [
+      {
+        "module": "COURSES",
+        "schoolId": "stu",
+        "status": "IDLE",
+        "lastSuccessAt": "2026-11-30T13:44:57.315179Z",
+        "errorCode": null,
+        "inserted": 0,
+        "updated": 0,
+        "protectedCount": 0
+      },
+      {
+        "module": "TASKS",
+        "schoolId": "stu",
+        "status": "IDLE",
+        "lastSuccessAt": "2026-11-30T13:45:00.067073Z",
+        "errorCode": null,
+        "inserted": 0,
+        "updated": 0,
+        "protectedCount": 5
+      }
+    ]
+  },
+  "partial": {
+    "passed": true,
+    "courses_before_ts": "2026-11-30T13:44:57.315179Z",
+    "courses_after": {
+      "module": "COURSES",
+      "schoolId": "stu",
+      "status": "IDLE",
+      "lastSuccessAt": "2026-11-30T13:47:05.033629Z",
+      "errorCode": null,
+      "inserted": 0,
+      "updated": 0,
+      "protectedCount": 0
+    },
+    "tasks_after": {
+      "module": "TASKS",
+      "schoolId": "stu",
+      "status": "OFFLINE",
+      "lastSuccessAt": "2026-11-30T13:45:00.067073Z",
+      "errorCode": "OFFLINE",
+      "inserted": 0,
+      "updated": 0,
+      "protectedCount": 5
+    },
+    "banner_texts": [
+      "部分数据同步未完成 · 已有数据可继续使用",
+      "重试同步",
+      "手动添加",
+      "查看详情",
+      "同步未完成：作业：网络不可用。稍后可在首页重试。",
+      "＋ 手动添加任务"
+    ],
+    "details_opened": true,
+    "details_texts": [
+      "同步详情",
+      "课表 · 已同步",
+      "最近成功：11-30 21:47",
+      "作业 · 离线",
+      "最近成功：11-30 21:45",
+      "网络不可用，已有数据可继续使用"
+    ],
+    "protected_preserved": true,
+    "counts": {
+      "semesters": 1,
+      "courses": 10,
+      "schedules": 13,
+      "tasks": 16,
+      "sync_records": 2,
+      "tombstones": 0,
+      "school_course_cache": 12
+    }
+  },
+  "recovery": {
+    "passed": true,
+    "sync_records": [
+      {
+        "module": "COURSES",
+        "schoolId": "stu",
+        "status": "IDLE",
+        "lastSuccessAt": "2026-11-30T13:47:29.083212Z",
+        "errorCode": null,
+        "inserted": 0,
+        "updated": 0,
+        "protectedCount": 0
+      },
+      {
+        "module": "TASKS",
+        "schoolId": "stu",
+        "status": "IDLE",
+        "lastSuccessAt": "2026-11-30T13:47:30.405268Z",
+        "errorCode": null,
+        "inserted": 0,
+        "updated": 0,
+        "protectedCount": 5
+      }
+    ],
+    "banner_cleared": true,
+    "protected_preserved": true,
+    "counts": {
+      "semesters": 1,
+      "courses": 10,
+      "schedules": 13,
+      "tasks": 16,
+      "sync_records": 2,
+      "tombstones": 0,
+      "school_course_cache": 12
+    }
+  }
+}

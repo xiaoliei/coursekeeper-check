@@ -1,0 +1,54 @@
+[21:35:31.695] Started local fault proxy on 127.0.0.1:8888
+[21:35:31.801] Configured adb reverse + device http_proxy=127.0.0.1:8888
+[21:35:32.306] === SCENARIO 1: REAL-SCHOOL PARTIAL SUCCESS ===
+[21:35:32.451] PROXY CONNECT abeacdataort-stsdk.vivo.com.cn:443 -> FORWARD (mode=partial)
+[21:35:33.338] PROXY CONNECT vcode-od.vivo.com.cn:443 -> FORWARD (mode=partial)
+[21:35:33.918] PROXY CONNECT jw.stu.edu.cn:443 -> FORWARD (mode=partial)
+[21:35:37.767] TAP '刷新' at (1252, 744)
+[21:35:39.561] PROXY CONNECT my.stu.edu.cn:443 -> TUNNEL-DROP (mode=partial)
+[21:35:41.910] PROXY CONNECT www.google.com:443 -> FORWARD (mode=partial)
+[21:35:46.268] SCREENSHOT saved: 01-partial-banner.png (204685 bytes)
+[21:35:55.246] TAP FAILED: '查看详情' not found
+[21:35:59.002] SCREENSHOT saved: 02-partial-details.png (204685 bytes)
+[21:36:07.918] TAP FAILED: '知道了' not found
+[21:36:08.528] SCENARIO 1 RESULT: passed=False | courses=IDLE tasks=IDLE/None
+[21:36:08.528] === SCENARIO 1B: RETRY RECOVERY FROM PARTIAL ===
+[21:36:17.389] TAP FAILED: '重试同步' not found
+[21:36:19.793] TAP '刷新' at (1252, 744)
+[21:36:19.823] PROXY CONNECT jw.stu.edu.cn:443 -> FORWARD (mode=passthrough)
+[21:36:27.100] SCREENSHOT saved: 03-partial-recovered.png (204827 bytes)
+[21:36:27.100] SCENARIO 1B RESULT: passed=True
+[21:36:27.100] === SCENARIO 2: REAL WEAK-NETWORK DROP & NON-BLOCKING UI ===
+[21:36:27.239] PROXY CONNECT abeacdataort-stsdk.vivo.com.cn:443 -> FORWARD (mode=drop)
+[21:36:27.491] PROXY CONNECT kernelapi.vivo.com.cn:443 -> FORWARD (mode=drop)
+[21:36:27.957] PROXY CONNECT vcode-od.vivo.com.cn:443 -> FORWARD (mode=drop)
+[21:36:28.513] PROXY CONNECT jw.stu.edu.cn:443 -> TUNNEL-DELAY 6.0s then DROP
+[21:36:32.061] SCREENSHOT saved: 04-weaknet-syncing-home.png (213790 bytes)
+[21:36:34.223] TAP '课表' at (535, 3000)
+[21:36:34.519] PROXY CONNECT jw.stu.edu.cn:443 -> TUNNEL-DROPPED
+[21:36:37.571] SCREENSHOT saved: 05-weaknet-interactive-courses.png (220825 bytes)
+[21:36:39.933] TAP '首页' at (167, 3000)
+[21:36:44.872] SCREENSHOT saved: 06-weaknet-failed.png (204827 bytes)
+[21:36:44.872] SCENARIO 2 RESULT: passed=False | records=[('COURSES', 'IDLE', None), ('TASKS', 'IDLE', None)]
+[21:36:44.872] === SCENARIO 2B: RECOVERY AFTER NETWORK RESTORED ===
+[21:36:53.702] TAP FAILED: '重试同步' not found
+[21:36:56.085] TAP '刷新' at (1252, 744)
+[21:36:58.994] PROXY CONNECT my.stu.edu.cn:443 -> FORWARD (mode=passthrough)
+[21:37:02.901] SCREENSHOT saved: 07-weaknet-recovered.png (212277 bytes)
+[21:37:02.901] SCENARIO 2B RESULT: passed=True
+[21:37:02.901] === SCENARIO 3: LOGOUT DURING ACTIVE SYNC ===
+[21:37:03.057] PROXY CONNECT abeacdataort-stsdk.vivo.com.cn:443 -> FORWARD (mode=slow)
+[21:37:03.717] PROXY CONNECT vcode-od.vivo.com.cn:443 -> FORWARD (mode=slow)
+[21:37:04.329] PROXY CONNECT jw.stu.edu.cn:443 -> DELAY 10.0s (mode=slow)
+[21:37:07.868] SCREENSHOT saved: 08a-syncing-before-logout.png (213545 bytes)
+[21:37:10.157] TAP '学校' at (1308, 288)
+[21:37:13.011] TAP '退出登录' at (692, 1840)
+[21:37:13.011] Triggered logout while syncing=True (opened_school=True, clicked_logout=True)
+[21:37:14.346] PROXY CONNECT jw.stu.edu.cn:443 -> FORWARD (mode=slow)
+[21:37:24.633] SCREENSHOT saved: 08-after-logout-during-sync.png (204168 bytes)
+[21:37:27.068] TAP '刷新' at (1252, 744)
+[21:37:31.051] SCREENSHOT saved: 09-after-logout-refresh-check.png (212092 bytes)
+[21:37:33.438] TAP '关闭' at (1148, 1968)
+[21:37:33.438] SCENARIO 3 RESULT: passed=True | refresh_opened_school_select=True
+[21:37:33.438] CLEANUP: Restoring device http_proxy and removing adb reverse...
+[21:37:33.572] CLEANUP DONE: device http_proxy=:0
