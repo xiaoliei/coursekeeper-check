@@ -93,11 +93,27 @@ class HomeSyncUiTest {
 
     @Test fun refreshWithoutSchoolConnectionOpensLoginWithoutRefreshing() {
         var refreshes = 0
-        show(mutableStateOf(cachedHome()), schoolConnected = false) { refreshes++ }
+        show(mutableStateOf(cachedHome()), schoolConnected = mutableStateOf(false)) { refreshes++ }
 
         compose.onNodeWithTag("home_refresh_button").performClick()
         compose.onNodeWithText(SchoolLoginTitle).assertExists()
         compose.runOnIdle { assertEquals(0, refreshes) }
+    }
+
+    @Test fun refreshAfterFastLogoutOpensLoginInsteadOfSyncing() {
+        val connected = mutableStateOf(true)
+        var refreshes = 0
+        show(mutableStateOf(cachedHome()), schoolConnected = connected) { refreshes++ }
+
+        compose.onNodeWithTag("home_refresh_button").performClick()
+        compose.runOnIdle { assertEquals(1, refreshes) }
+
+        // 空闲态快速退出只把 schoolConnected 从 true 切为 false，不改变 state 或 refreshing；
+        // 再次点刷新必须打开选校登录，不能沿用旧闭包继续同步。
+        compose.runOnIdle { connected.value = false }
+        compose.onNodeWithTag("home_refresh_button").performClick()
+        compose.onNodeWithText(SchoolLoginTitle).assertExists()
+        compose.runOnIdle { assertEquals(1, refreshes) }
     }
 
     @Test fun schoolButtonCannotReopenLoginWhileLogoutRuns() {
@@ -115,7 +131,7 @@ class HomeSyncUiTest {
 
     private fun show(
         state: State<HomeUiState>,
-        schoolConnected: Boolean = true,
+        schoolConnected: State<Boolean> = mutableStateOf(true),
         refreshing: State<Boolean> = mutableStateOf(false),
         schoolActionsEnabled: State<Boolean> = mutableStateOf(true),
         onRefresh: () -> Unit,
@@ -129,7 +145,7 @@ class HomeSyncUiTest {
                     loginSheet = { _ -> Text(SchoolLoginTitle) },
                     onRefreshHome = onRefresh,
                     refreshingHome = refreshing.value,
-                    schoolConnected = schoolConnected,
+                    schoolConnected = schoolConnected.value,
                     schoolActionsEnabled = schoolActionsEnabled.value,
                 )
             }

@@ -58,11 +58,21 @@ fun AppShell(
     var courseDetailId by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(enabled=selected != Destination.Home && !add && !login && taskDetailId==null && courseDetailId==null) { selected=Destination.Home }
     fun goTasks(value: TaskFilter) { filter=value;onTaskFilter(value);selected=Destination.Tasks }
-    fun openLogin() { if (schoolActionsEnabled) login=true }
-    fun refreshHome() {
-        if (!schoolActionsEnabled) return
-        if (!schoolConnected || state.hasExpiredSession) openLogin()
-        else onRefreshHome?.invoke()
+    // 局部函数引用（如 ::refreshHome）的 equals() 不比较捕获的 schoolConnected，
+    // 空闲态快速退出在单帧内完成时会导致 HomeScreen 跳过重组并保留旧闭包（2026-11-30 真机复现）。
+    val openLoginAction = remember(schoolActionsEnabled) {
+        { if (schoolActionsEnabled) login = true }
+    }
+    val refreshHomeAction = remember(schoolActionsEnabled, schoolConnected, state.hasExpiredSession, onRefreshHome) {
+        if (onRefreshHome == null) null
+        else {
+            {
+                if (schoolActionsEnabled) {
+                    if (!schoolConnected || state.hasExpiredSession) login = true
+                    else onRefreshHome()
+                }
+            }
+        }
     }
     fun requestAddTask() {
         if (taskScreen == null) add=true
@@ -117,7 +127,7 @@ fun AppShell(
             }
             // C 的学校入口：登录成功后过期横幅不会再出现，必须留一个常驻入口，
             // 用户才能做"重新登录 / 退出登录"。独立演示工程不传 loginSheet 时不显示。
-            else if(loginSheet != null) TextButton(onClick=::openLogin,enabled=schoolActionsEnabled) { Text("学校",fontSize=12.sp) }
+            else if(loginSheet != null) TextButton(onClick=openLoginAction,enabled=schoolActionsEnabled) { Text("学校",fontSize=12.sp) }
         } }) },
         snackbarHost={ SnackbarHost(snackbarHostState) },
         bottomBar={ if(contentReady) Column {
@@ -125,7 +135,7 @@ fun AppShell(
             // 此前"底栏按钮/内容层按钮"两层互换，切页时 Scaffold 子组合有一帧不同步，
             // 按钮会先高出约 60dp 再落位（真机逐帧实测）。按钮不动，跳动即不可能发生。
             // Snackbar 由 Scaffold 自动避让底栏，无需任何让位参数。
-            Button(onClick=::requestAddTask,modifier=Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=8.dp).heightIn(min=48.dp)) {
+            Button(onClick={ requestAddTask() },modifier=Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=8.dp).heightIn(min=48.dp)) {
                 Text(if (taskScreen != null && selected == Destination.Tasks) "＋ 新建任务" else "＋ 手动添加任务")
             }
             NavigationBar(containerColor=MaterialTheme.colorScheme.surface) {
@@ -150,16 +160,16 @@ fun AppShell(
         }
         else if(state.onboarding) Onboarding(
             area,
-            ::openLogin,
+            openLoginAction,
             onSkipLogin,
             state.isDemo,
             onImportExcel,
             onPasteCourseNotice,
         )
         else when(selected) {
-            Destination.Home -> HomeScreen(state,{selected=Destination.Courses},::goTasks,
-                {selected=Destination.Statistics},onTaskToggle,{taskDetailId=it.id},{courseDetailId=it.id},::openLogin,::requestAddTask,area,
-                onRefresh=if (onRefreshHome == null) null else ::refreshHome,
+            Destination.Home -> HomeScreen(state,{selected=Destination.Courses},{goTasks(it)},
+                {selected=Destination.Statistics},onTaskToggle,{taskDetailId=it.id},{courseDetailId=it.id},openLoginAction,{requestAddTask()},area,
+                onRefresh=refreshHomeAction,
                 refreshing=refreshingHome,
             )
             Destination.Courses -> if(coursesScreen != null) coursesScreen(area) else DemoCourses(state,area,{courseDetailId=it.id})
