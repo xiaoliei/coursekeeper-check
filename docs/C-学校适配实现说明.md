@@ -603,7 +603,7 @@ D 复核了 1 必修 + 2 建议的修复后，确认三项均真修好（单例�
 
 ## 21. 索引页修复、支持范围与失败状态（2026-12-03）
 
-基线 main `b6b1f53`。本轮改动三处实现（`school/MyStuTaskParser.kt`、`school/WebViewSchoolAdapter.kt`、`school/SchoolCatalog.kt`、`school/SchoolPageParser.kt`）与一处映射规则（`data/sync/CourseLinker.kt`）。**没有新增真机证据**，结论来自 D 2026-11-29 的真机记录 + JVM 单测。
+基线 main `b6b1f53`。本轮改动四处实现文件（`school/MyStuTaskParser.kt`、`school/WebViewSchoolAdapter.kt`、`school/SchoolCatalog.kt`、`school/SchoolPageParser.kt`）与一处映射规则（`data/sync/CourseLinker.kt`）。**没有新增真机证据**，结论来自 D 2026-11-29 的真机记录 + JVM 单测。
 
 ### 21.1 支持范围（明确写死的边界）
 
