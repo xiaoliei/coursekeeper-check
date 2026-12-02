@@ -30,50 +30,116 @@ class MyStuTaskParser : SchoolPageParser {
         ScheduleParse(emptyList(), 0, null, listOf("MYSTU 作业页不含课表"))
 
     /**
-     * 每课作业索引页（`mod/assign/index.php?id=<课程ID>`，C 2026-11-25 P2）。
+     * 每课作业索引页（`mod/assign/index.php?id=<课程ID>`，C 2026-11-25 P2；2026-12-03 按真实页校准）。
      *
      * 首页只列“需要留意”的作业，已提交或截止较早的整条移出，首次导入前也没缓存过。
      * 索引页按课程列本学期的全部作业，因此补抓它可覆盖“首页不再展示”的历史作业。
      *
-     * 实测样例尚未取得，解析按 **行内作业链接** 定位（与首页同一稳定 ID 规则
-     * `mod/assign(ment)?/view.php?id=`）：只要一行里有该链接，就取链接文本为标题、
-     * 行内其余文本解析到期日期与提交状态。表格类名、列顺序与主题差异都不影响识别；
-     * 结构完全不同则得到 0 条并记警告，由适配器跳过，不会误导入。
+     * 识别方式（D 2026-11-29 真实页证据）：
+     * - 行：表格里含 `mod/assign(ment)?/view.php?id=` 链接的行，链接文本为标题，稳定 ID 取 `id=`；
+     * - 列：优先按表头语义取「作业名 / 到期日期 / 提交状态」列，表头认不出时退回“行内日期+状态关键词”；
+     * - 空页：真实页 `该课程中没有作业` 是**正常 0 条**（该课确实没新模块作业），必须与
+     *   “结构变了、解析不出来”区分，否则补抓会因空页提前停止（见 [TaskParse.structureRecognized]）。
      */
     override fun parseTaskIndex(html: String, courseId: String, courseName: String?): TaskParse {
+        val header = indexColumns(html)
         val tasks = mutableListOf<ImportedTask>()
         for (row in INDEX_ROW.findAll(html)) {
             val rowHtml = row.value
             val anchor = INDEX_LINK.find(rowHtml) ?: continue
             val externalId = anchor.groupValues[1].takeIf { it.isNotBlank() } ?: continue
-            val title = cleanTitle(plainText(anchor.groupValues[2])).take(MAX_TITLE_LENGTH)
+            val titleText = plainText(anchor.groupValues[2]).trim()
+            val title = cleanTitle(titleText).take(MAX_TITLE_LENGTH)
             if (title.isBlank()) continue
-            // 行内除标题链接外的文本：到期日期 + 提交状态（索引页一科一张表，一行一条作业）。
-            val rest = plainText(rowHtml.replace(anchor.value, " "))
+            // 索引页一科一张表，一行一条作业：优先按表头定位日期/状态列，认不出再用行内文本。
+            val cells = rowCells(rowHtml)
+            val titleCell = if (titleText.isBlank()) -1 else cells.indexOfFirst { it.contains(titleText) }
             tasks += ImportedTask(
                 externalId = externalId,
                 fields = TaskDraft(
                     title = title,
                     type = typeOf(title),
-                    dueAt = DueDates.parse(rest),
+                    dueAt = DueDates.parse(dueTextOf(cells, titleCell, header, rowHtml, anchor.value)),
                 ),
                 // 与首页一致：不猜跨系统课程关联，只透传来源课程（CBE-01 的映射在 E 的合并层）。
                 courseExternalId = null,
                 sourceCourseId = courseId,
                 sourceCourseName = courseName,
-                schoolSubmission = submissionOf(rest),
+                schoolSubmission = submissionOf(statusTextOf(cells, titleCell, header, rowHtml, anchor.value)),
             )
         }
-        val warnings = if (tasks.isEmpty()) {
-            listOf("作业索引页未找到作业行（结构可能与首页不同）")
-        } else emptyList()
+        val recognized = tasks.isNotEmpty() || looksLikeAssignmentIndex(html)
+        val warnings = when {
+            tasks.isNotEmpty() -> emptyList()
+            // 正常空页（“该课程中没有作业”）不是解析失败，只是这门课没有可补抓的作业。
+            recognized -> listOf("作业索引页显示该课程 0 条作业")
+            else -> listOf("作业索引页未找到作业行（结构可能与首页不同）")
+        }
         return TaskParse(
             tasks = tasks,
             missingIdentity = 0,
             warnings = warnings,
             sourceCourseIds = setOfNotNull(courseId.takeIf { it.isNotBlank() }),
+            structureRecognized = recognized,
         )
     }
+
+    /** 索引页表头语义列：只认「到期/截止」与「提交状态」，认不出返回 null，不按固定下标猜。 */
+    private data class IndexColumns(val due: Int?, val status: Int?)
+
+    private fun indexColumns(html: String): IndexColumns? {
+        for (row in INDEX_ROW.findAll(html)) {
+            if (!row.value.contains("<th", ignoreCase = true)) continue
+            val texts = rowCells(row.value)
+            if (texts.size < 2) continue
+            val due = texts.indexOfFirst { DUE_HEADER.containsMatchIn(it) }
+            val status = texts.indexOfFirst { STATUS_HEADER.containsMatchIn(it) }
+            if (due >= 0 || status >= 0) return IndexColumns(due.takeIf { it >= 0 }, status.takeIf { it >= 0 })
+        }
+        return null
+    }
+
+    /** 一行的单元格纯文本；索引页表格是平的，不处理单元格内嵌表格。 */
+    private fun rowCells(rowHtml: String): List<String> =
+        rowHtml.split(CELL_START).drop(1).map { plainText(it.substringBefore("</td>").substringBefore("</th>")) }
+
+    /**
+     * 到期日期原文：表头给了「到期/截止」列就用该列（列为空表示平台没填，不用别处日期顶替）；
+     * 否则在标题以外的单元格里找日期，优先带“截止/到期”字样的那个，最后退回整行文本（旧行为）。
+     */
+    private fun dueTextOf(
+        cells: List<String>,
+        titleCell: Int,
+        header: IndexColumns?,
+        rowHtml: String,
+        anchorHtml: String,
+    ): String {
+        header?.due?.let { index -> if (index in cells.indices) return cells[index] }
+        val candidates = cells.withIndex().filter { (index, text) ->
+            index != titleCell && text.isNotBlank() && DueDates.parse(text) != null
+        }
+        return candidates.firstOrNull { DUE_LABEL.containsMatchIn(it.value) }?.value
+            ?: candidates.firstOrNull()?.value
+            ?: plainText(rowHtml.replace(anchorHtml, " "))
+    }
+
+    /** 提交状态原文：同上，表头给了「状态/提交」列就用该列，否则找行内出现状态关键词的单元格。 */
+    private fun statusTextOf(
+        cells: List<String>,
+        titleCell: Int,
+        header: IndexColumns?,
+        rowHtml: String,
+        anchorHtml: String,
+    ): String {
+        header?.status?.let { index -> if (index in cells.indices) return cells[index] }
+        return cells.withIndex().firstOrNull { (index, text) ->
+            index != titleCell && STATUS_HINT.containsMatchIn(text)
+        }?.value ?: plainText(rowHtml.replace(anchorHtml, " "))
+    }
+
+    /** 是否是“作业索引页”本身（含 0 行空页）：用于区分正常空页与结构不符（D 2026-11-29）。 */
+    private fun looksLikeAssignmentIndex(html: String): Boolean =
+        INDEX_PAGE_MARKERS.any { it.containsMatchIn(html) }
 
     override fun parseTasks(html: String): TaskParse {
         val warnings = mutableListOf<String>()
@@ -203,6 +269,23 @@ class MyStuTaskParser : SchoolPageParser {
 
         /** 索引页的一行；一行一条作业，跨行内容用 DOT_MATCHES_ALL 一并读取。 */
         val INDEX_ROW = Regex("""<tr[^>]*>.*?</tr>""", RegexOption.DOT_MATCHES_ALL)
+        /** 索引页单元格（`<td>`/`<th>`），用于按表头语义取列而不是按固定下标。 */
+        val CELL_START = Regex("""<t[dh][^>]*>""", RegexOption.IGNORE_CASE)
+        /** 表头语义：到期日期列（`到期日期`、`截止时间`）。 */
+        val DUE_HEADER = Regex("""到期|截止""")
+        /** 表头语义：提交状态列（`提交状态`、`状态`）。 */
+        val STATUS_HEADER = Regex("""状态|提交""")
+        /** 行内日期前的截止语义标签（一行同时含“开放时间/截止时间”时以截止为准）。 */
+        val DUE_LABEL = Regex("""截止|到期""")
+        /** 表头认不出状态列时的行内关键词兜底。 */
+        val STATUS_HINT = Regex("""提交|草稿|未交|评分""")
+        /** 作业索引页骨架标记：真实页 body id + 标题 + 空页提示 + Moodle 表格类名。 */
+        val INDEX_PAGE_MARKERS = listOf(
+            Regex("""id="page-mod-assign(?:ment)?-index""""),
+            Regex("""该课程中没有作业"""),
+            Regex("""generaltable"""),
+            Regex("""<h2[^>]*>\s*作业\s*</h2>"""),
+        )
         /**
          * 行内作业链接：第 1 组是稳定作业 ID，第 2 组是链接文本（标题）。
          * 与首页同一规则，兼容老 `assignment` 与新 `assign` 两套模块；`index.php` 链接不算。

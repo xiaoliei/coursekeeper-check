@@ -4,6 +4,7 @@ import com.coursekeeper.data.sync.ImportedTask
 import com.coursekeeper.data.sync.ModuleResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -48,6 +49,13 @@ class WebViewSchoolAdapterBackfillTest {
         knownSourceCourses = { known },
         httpGet = { url, _, _, _ -> handler(url) },
     )
+
+    /** 首页只剩一门课、且首页本身没有作业块：历史作业只能靠索引页补抓（D 的“整课移出首页”场景）。 */
+    private fun sparseHomepageFor(courseId: String): String = """
+        <div id="course-$courseId" class="box coursebox">
+          <h2><a href="course/view.php?id=$courseId">[2026秋] 应用密码学 方若宇</a></h2>
+        </div>
+    """.trimIndent()
 
     @Test
     fun indexBackfillAddsAssignmentsThatHomepageNoLongerShows() = runTest {
@@ -123,6 +131,84 @@ class WebViewSchoolAdapterBackfillTest {
 
         assertEquals("首页结果原样返回", 7, result.records.size)
         assertEquals("连续两门课都解析不到作业行后停止，避免白耗请求", 2, requestedIndex.size)
+    }
+
+    /**
+     * D 2026-11-29 真机：本轮补抓只发 2 个请求就停，正是被两门「该课程中没有作业」的 0 行页打断——
+     * 有作业的课（排在其后）永远轮不到。正常空页不计入连续失败，后续课程必须照常抓。
+     */
+    @Test
+    fun emptyIndexPagesDoNotStopBackfill() = runTest {
+        val requestedIndex = mutableListOf<String>()
+        val emptyPage = fixture("mystu-assign-index-empty.html")
+        val adapter = adapterFor { url ->
+            when {
+                url == SchoolCatalog.default.taskListUrl -> HttpReply(200, homepage, url)
+                "id=1001" in url || "id=1002" in url -> {
+                    requestedIndex += url
+                    HttpReply(200, emptyPage, url)
+                }
+                "id=3001" in url -> {
+                    requestedIndex += url
+                    HttpReply(200, indexPage("800001", "只有第三门课才有的历史作业"), url)
+                }
+                else -> HttpReply(404, "not found", url)
+            }
+        }
+
+        val result = adapter.fetchTasks() as ModuleResult.Success<ImportedTask>
+
+        assertTrue("两门空页之后仍抓到第三门课", result.records.any { it.externalId == "800001" })
+        assertEquals("三门课都发过请求，空页没有提前结束补抓", 3, requestedIndex.count { "mod/assign/index.php" in it })
+    }
+
+    /**
+     * 应用密码学实例：新模块索引页 0 条，但老 `mod/assignment` 模块里仍有作业。
+     * 新模块页明确 0 条时再试老模块索引路径，补回历史作业。
+     */
+    @Test
+    fun legacyAssignmentIndexIsTriedOnlyWhenNewModulePageIsEmpty() = runTest {
+        val requested = mutableListOf<String>()
+        val adapter = adapterFor { url ->
+            when {
+                url == SchoolCatalog.default.taskListUrl -> HttpReply(200, sparseHomepageFor("1001"), url)
+                "mod/assignment/index.php" in url -> {
+                    requested += url
+                    HttpReply(200, indexPage("810001", "老模块历史作业"), url)
+                }
+                else -> {
+                    requested += url
+                    HttpReply(200, fixture("mystu-assign-index-empty.html"), url)
+                }
+            }
+        }
+
+        val result = adapter.fetchTasks() as ModuleResult.Success<ImportedTask>
+
+        val legacy = result.records.single { it.externalId == "810001" }
+        assertEquals("老模块索引页的作业入库", "老模块历史作业", legacy.fields.title)
+        assertTrue("老路径为 mod/assignment/index.php", requested.any { "mod/assignment/index.php" in it })
+        assertEquals("同一门课：新模块 + 老模块各 1 请求", 2, requested.size)
+    }
+
+    @Test
+    fun legacyAssignmentIndexIsSkippedWhenNewModulePageAlreadyHasTasks() = runTest {
+        val requested = mutableListOf<String>()
+        val adapter = adapterFor { url ->
+            when {
+                url == SchoolCatalog.default.taskListUrl -> HttpReply(200, sparseHomepageFor("1001"), url)
+                else -> {
+                    requested += url
+                    HttpReply(200, indexPage("820001", "新模块作业"), url)
+                }
+            }
+        }
+
+        val result = adapter.fetchTasks() as ModuleResult.Success<ImportedTask>
+
+        assertTrue(result.records.any { it.externalId == "820001" })
+        assertEquals("新模块页有作业时不再多打一次老路径", 1, requested.size)
+        assertFalse(requested.any { "mod/assignment/index.php" in it })
     }
 
     @Test

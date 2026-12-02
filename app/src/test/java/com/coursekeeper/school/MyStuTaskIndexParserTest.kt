@@ -1,6 +1,8 @@
 package com.coursekeeper.school
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
@@ -64,6 +66,7 @@ class MyStuTaskIndexParserTest {
         assertTrue(result.tasks.isEmpty())
         assertTrue(result.warnings.single().contains("未找到作业行"))
         assertEquals("无行时仍上报课程编号，不误报缺标识", 0, result.missingIdentity)
+        assertFalse("认不出结构：不能当成“确实没有作业”，补抓要按失败计数", result.structureRecognized)
     }
 
     @Test
@@ -72,5 +75,99 @@ class MyStuTaskIndexParserTest {
 
         assertTrue(result.tasks.isEmpty())
         assertTrue(result.warnings.isNotEmpty())
+        assertFalse(result.structureRecognized)
+    }
+
+    /**
+     * D 2026-11-29 真机样例：`mod/assign/index.php` 显示「该课程中没有作业」（HTML 骨架见 fixture）。
+     * 该课确实没有新模块作业，但页面本身是认得出的索引页——补抓必须继续跑后面的课，
+     * 否则有作业的课永远轮不到（这正是本轮要修的空页提前停止）。
+     */
+    @Test
+    fun realEmptyIndexPageIsRecognizedAsNormalZeroRows() {
+        val result = parse(fixture("mystu-assign-index-empty.html"))
+
+        assertTrue(result.tasks.isEmpty())
+        assertTrue("正常空页要标记为结构已识别", result.structureRecognized)
+        assertEquals("空页不是“结构可能不同”，提示要能区分", "作业索引页显示该课程 0 条作业", result.warnings.single())
+        assertEquals(setOf("1001"), result.sourceCourseIds)
+    }
+
+    /**
+     * A 的构造样例（2026-11-28）：一行同时含“开放时间”和“截止时间”，旧实现把整行丢给
+     * DueDates.parse 取首个日期，会拿到开放时间。现在按表头语义取「到期日期」列。
+     */
+    @Test
+    fun dueDateColumnWinsOverOtherDateColumns() {
+        val html = """
+            <html><body>
+            <table class="generaltable">
+              <thead><tr>
+                <th class="header c0" scope="col">作业名</th>
+                <th class="header c1" scope="col">开放时间</th>
+                <th class="header c2" scope="col">到期日期</th>
+                <th class="header c3" scope="col">提交状态</th>
+              </tr></thead>
+              <tbody>
+                <tr class="assign">
+                  <td class="cell c0"><a href="https://my.stu.edu.cn/courses/campus/mod/assign/view.php?id=700001">实验报告四</a></td>
+                  <td class="cell c1">2026年11月01日 00:00</td>
+                  <td class="cell c2">2026年11月30日 星期一 23:59</td>
+                  <td class="cell c3">还未提交</td>
+                </tr>
+              </tbody>
+            </table>
+            </body></html>
+        """.trimIndent()
+
+        val task = parse(html).tasks.single()
+
+        assertEquals(LocalDateTime.of(2026, 11, 30, 23, 59), task.fields.dueAt)
+        assertEquals("NOT_SUBMITTED", task.schoolSubmission)
+    }
+
+    /** 表头认不出时退回行内文本，但仍以“截止/到期”标签之后的日期为准，不取开放时间。 */
+    @Test
+    fun dueLabelWinsWhenHeaderIsMissing() {
+        val html = """
+            <html><body><table>
+              <tr class="assign">
+                <td><a href="https://my.stu.edu.cn/courses/campus/mod/assign/view.php?id=700002">课程设计</a></td>
+                <td>开放时间 2026-11-01 00:00 截止时间 2026-11-30 23:59 还未提交</td>
+              </tr>
+            </table></body></html>
+        """.trimIndent()
+
+        val task = parse(html).tasks.single()
+
+        assertEquals(LocalDateTime.of(2026, 11, 30, 23, 59), task.fields.dueAt)
+        assertEquals("NOT_SUBMITTED", task.schoolSubmission)
+    }
+
+    /** 到期日期列为空（平台没填）时不拿成绩/开放时间列顶替，宁可没有截止时间。 */
+    @Test
+    fun emptyDueColumnDoesNotBorrowAnotherDate() {
+        val html = """
+            <html><body>
+            <table class="generaltable">
+              <thead><tr>
+                <th>作业名</th><th>开放时间</th><th>到期日期</th><th>提交状态</th>
+              </tr></thead>
+              <tbody>
+                <tr>
+                  <td><a href="https://my.stu.edu.cn/courses/campus/mod/assign/view.php?id=700003">随堂练习</a></td>
+                  <td>2026年09月01日 00:00</td>
+                  <td>-</td>
+                  <td>已提交</td>
+                </tr>
+              </tbody>
+            </table>
+            </body></html>
+        """.trimIndent()
+
+        val task = parse(html).tasks.single()
+
+        assertNull("没有到期日期就留空，不猜", task.fields.dueAt)
+        assertEquals("SUBMITTED", task.schoolSubmission)
     }
 }

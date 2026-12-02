@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- 脱敏样例（成员 C，2026-12-03）：MYSTU（Moodle）「每课作业索引页」的**真实空页**结构。
+     来源：D 2026-11-29 真机抓取（docs/evidence/d-cbe01-backfill-verify/sample-index-应用密码学.html），
+     只保留与解析相关的骨架：body id=page-mod-assign-index、<h2>作业</h2>、notifyproblem「该课程中没有作业」、
+     继续按钮；已去掉脚本、样式、导航与个人信息的其余部分。课程名与 ID 为虚构。
+     要点：这类 0 行页是“该课没有新模块作业”，不是解析失败——补抓不能据此停止。 -->
+<html dir="ltr" lang="zh-cn">
+<head>
+  <title>作业</title>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+</head>
+<body id="page-mod-assign-index" class="format-weeks path-mod path-mod-assign dir-ltr lang-zh_cn course-38486 tablettheme">
+<div id="page">
+  <div class="navbar"><div class="breadcrumb"><nav><ul>
+    <li><a href="https://my.stu.edu.cn/courses/campus/my/">我的主页</a></li>
+    <li><a href="https://my.stu.edu.cn/courses/campus/course/view.php?id=38486">[2026秋] 应用密码学 方若宇</a></li>
+    <li><span>作业</span></li>
+  </ul></nav></div></div>
+  <div id="region-main">
+    <div role="main"><span id="maincontent"></span><h2>作业</h2>
+      <div class="notifyproblem">该课程中没有作业</div>
+      <div class="continuebutton"><form method="get" action="https://my.stu.edu.cn/courses/campus/course/view.php">
+        <div><input type="submit" value="继续" /><input type="hidden" name="id" value="38486" /></div>
+      </form></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

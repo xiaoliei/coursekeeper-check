@@ -38,7 +38,10 @@ interface SchoolPageParser {
      *
      * 首页只列“需要留意的作业”，已提交或较早的作业会整条移出；索引页按课程列全部作业，
      * 用于补抓首页已不再展示的历史作业。默认实现表示该解析器不支持索引页：返回空结果 +
-     * 警告，适配器据此跳过补抓，不影响首页结果。
+     * 警告（[TaskParse.structureRecognized] 为 false），适配器据此跳过补抓，不影响首页结果。
+     *
+     * **0 条不等于结构不符**：页面是“该课程中没有作业”这类正常空页时，仍应把
+     * [TaskParse.structureRecognized] 置为 true，适配器才不会被空页打断后续课程的补抓。
      */
     fun parseTaskIndex(html: String, courseId: String, courseName: String?): TaskParse =
         TaskParse(emptyList(), 0, listOf("解析器不支持作业索引页"), emptySet())
@@ -62,6 +65,13 @@ data class TaskParse(
      * 做课程集合并集收敛（D 2026-11-21：首页快照随缓存波动可能整课消失）。不进入合并层。
      */
     val sourceCourseIds: Set<String> = emptySet(),
+    /**
+     * 页面结构已识别：为空时能判定“确实没有作业”，而不是“解析不出来”。
+     *
+     * 补抓索引页时两者必须区分（D 2026-11-29 真机证据：连续两门“该课程中没有作业”的 0 行页
+     * 把有作业的课挤出了补抓队列）。首页解析不使用该标志，保持默认 false。
+     */
+    val structureRecognized: Boolean = false,
 )
 
 /**
@@ -283,8 +293,17 @@ object DueDates {
     )
     private val fallbackTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
+    /** 截止语义标签：一行里同时出现“开放时间”和“截止时间”时，以截止标签之后的日期为准。 */
+    private val dueLabel = Regex("""(?:截止|到期)""")
+
     fun parse(text: String): LocalDateTime? {
-        val match = pattern.find(text) ?: return null
+        val label = dueLabel.findAll(text).lastOrNull()?.range?.first
+        // 标签之后的第一处日期；没有标签（或标签后无日期）时退回全文第一处日期，行为与旧版一致。
+        val match = if (label != null) {
+            pattern.findAll(text).firstOrNull { it.range.first > label } ?: pattern.find(text)
+        } else {
+            pattern.find(text)
+        } ?: return null
         val date = runCatching {
             LocalDate.of(match.groupValues[1].toInt(), match.groupValues[2].toInt(), match.groupValues[3].toInt())
         }.getOrNull() ?: return null

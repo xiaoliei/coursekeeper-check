@@ -25,6 +25,14 @@ data class SchoolInfo(
      */
     val taskIndexUrlTemplate: String? = null,
     /**
+     * 老模块作业索引页模板（Moodle `mod/assignment/index.php?id={id}`，C 2026-12-03）。
+     *
+     * 只为补抓新模块索引页 `0 条` 的课而存在：应用密码学实有逾期作业，但 `mod/assign/index.php`
+     * 显示“该课程中没有作业”——老 `assignment` 模块的作业不进新模块索引（D 2026-11-29 真机）。
+     * 为 null 表示不试老路径；试失败只跳过该课，不影响首页结果。
+     */
+    val taskIndexFallbackUrlTemplate: String? = null,
+    /**
      * 学期标签（如 `2026AUT`）。用于给课程稳定标识加前缀：`courses` 的
      * `(source, externalId)` 是全局唯一键，不带学期会让重修撞键（B 的开放问题 6）。
      * 未确定学期时保持 null，表示沿用课程代码原样。
@@ -66,6 +74,9 @@ object SchoolCatalog {
             // 每课作业索引页（Moodle 作业索引）：按课程列本学期全部作业，用于补抓首页已移出的历史作业。
             taskIndexUrlTemplate =
                 "https://my.stu.edu.cn/courses/campus/mod/assign/index.php?id={id}",
+            // 老模块索引：新模块页 0 条时再试，覆盖历史上的 mod/assignment 作业（应用密码学实例）。
+            taskIndexFallbackUrlTemplate =
+                "https://my.stu.edu.cn/courses/campus/mod/assignment/index.php?id={id}",
             // 实测页面不含学年学期，先沿用课程代码；确定学期后填 "2026AUT" 这类标签。
             termTag = null,
             allowHttpHosts = setOf("jw.stu.edu.cn"),

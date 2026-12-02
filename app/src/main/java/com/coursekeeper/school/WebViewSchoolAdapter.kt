@@ -119,7 +119,7 @@ class WebViewSchoolAdapter(
     }
 
     /**
-     * P2 历史作业补抓（C 2026-11-25）。
+     * P2 历史作业补抓（C 2026-11-25；2026-12-03 按 D 真机证据修编排）。
      *
      * 首页只展示“需要留意”的作业：已提交或截止较早的作业会整条移出首页，首次导入前
      * 也未缓存过，于是永远补不回来。E 的 `school_course_cache` 跨同步保存了见过的课程块编号，
@@ -129,12 +129,17 @@ class WebViewSchoolAdapter(
      * 边界：
      * - 预算 [TASK_INDEX_MAX_COURSES] 门课 / [TASK_INDEX_BUDGET_MS] 总时长，单课超时
      *   [TASK_INDEX_REQUEST_TIMEOUT_MS]；仍属“打开时全量拉取”，不引入后台轮询；
-     * - 单课失败只跳过该课；连续 [TASK_INDEX_MISS_TOLERANCE] 门课都解析不到作业行，
-     *   视为索引页结构与预期不同，本轮停止，避免白耗请求；
+     * - 单课失败只跳过该课；**只有“页面结构认不出”才计入连续失败**，正常 0 行空页
+     *   （真实页原文“该课程中没有作业”）不计入，否则两门没作业的课就能把有作业的课挤出队列
+     *   （D 2026-11-29 真机：2 个请求后停止、0 导入）；
+     * - 新模块索引页 0 条且预算尚余时，再试老模块路径 [SchoolInfo.taskIndexFallbackUrlTemplate]
+     *   （`mod/assignment/index.php`）：应用密码学实有作业但新模块页显示 0 条，老模块作业不在
+     *   新模块索引里；
      * - 合并顺序首页优先，同一作业 ID 不会被索引页覆盖，重复同步结果稳定。
      */
     private suspend fun backfillTaskIndex(school: SchoolInfo, homepage: TaskParse): TaskParse {
         val template = school.taskIndexUrlTemplate ?: return homepage
+        val fallbackTemplate = school.taskIndexFallbackUrlTemplate
         val known = runCatching { knownSourceCourses(school.id) }.getOrDefault(emptySet())
         val namesByCourse = homepage.tasks.mapNotNull { task ->
             val id = task.sourceCourseId
@@ -154,13 +159,22 @@ class WebViewSchoolAdapter(
         val extra = mutableListOf<ImportedTask>()
         for (courseId in courseIds) {
             if (System.nanoTime() > deadline) break
-            val page = fetchTaskIndex(template, courseId, namesByCourse[courseId]) ?: continue
-            if (page.tasks.isEmpty()) {
-                if (++missStreak >= TASK_INDEX_MISS_TOLERANCE) break
+            val primary = fetchTaskIndex(template, courseId, namesByCourse[courseId]) ?: continue
+            val found = primary.tasks.toMutableList()
+            if (primary.tasks.isEmpty() && primary.structureRecognized && fallbackTemplate != null &&
+                System.nanoTime() <= deadline
+            ) {
+                // 新模块索引页明确 0 条：老模块（mod/assignment）的作业不在此页，再试一次老路径。
+                fetchTaskIndex(fallbackTemplate, courseId, namesByCourse[courseId])
+                    ?.let { found += it.tasks }
+            }
+            if (found.isEmpty()) {
+                // 结构认不出才拦；正常空页说明这门课确实没有可补的作业，继续下一门。
+                if (!primary.structureRecognized && ++missStreak >= TASK_INDEX_MISS_TOLERANCE) break
                 continue
             }
             missStreak = 0
-            extra += page.tasks
+            extra += found
         }
         if (extra.isEmpty()) return homepage
         return mergeTaskPages(
