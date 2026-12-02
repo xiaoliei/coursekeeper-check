@@ -106,10 +106,12 @@ object ReminderCoordinator {
     /** 闹钟到点：过期（已删/已完成/截止已改/已过截止）则放弃；有效则发通知并续排下一槽位。 */
     suspend fun onAlarmFired(context: Context, taskId: String, title: String, dueAtMillis: Long) {
         val dueAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(dueAtMillis), ZoneId.systemDefault())
-        // 只取一次 now：守卫与自续（nextReminderSlot）共用，避免两次取时跨过截止边界产生不一致。
-        val now = LocalDateTime.now()
         val snapshot = CourseKeeperData.get(context).repository.snapshots.first()
         val task = snapshot.tasks.firstOrNull { it.id == taskId }
+        // 取 now 必须在读库之后：冷启动要开 Room/等事务，读库耗时可达百毫秒级；
+        // 若在读库前取时，守卫放行的瞬间还没到截止，通知落地时可能已经过截止（E 复核 P2 的残余窗口）。
+        // 只取一次 now：守卫与自续（nextReminderSlot）共用，避免两次取时跨过槽位边界产生不一致。
+        val now = LocalDateTime.now()
         if (!shouldFireNotification(task, dueAt, now)) return
         val record = task!!
         TaskNotifications.notifyDue(context, taskId, record.title, record.dueAt!!)
