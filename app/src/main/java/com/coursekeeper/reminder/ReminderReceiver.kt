@@ -103,16 +103,18 @@ object ReminderCoordinator {
         }
     }
 
-    /** 闹钟到点：过期（已删/已完成/截止已改）则放弃；有效则发通知并续排下一槽位。 */
+    /** 闹钟到点：过期（已删/已完成/截止已改/已过截止）则放弃；有效则发通知并续排下一槽位。 */
     suspend fun onAlarmFired(context: Context, taskId: String, title: String, dueAtMillis: Long) {
         val dueAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(dueAtMillis), ZoneId.systemDefault())
+        // 只取一次 now：守卫与自续（nextReminderSlot）共用，避免两次取时跨过截止边界产生不一致。
+        val now = LocalDateTime.now()
         val snapshot = CourseKeeperData.get(context).repository.snapshots.first()
         val task = snapshot.tasks.firstOrNull { it.id == taskId }
-        if (!shouldFireNotification(task, dueAt)) return
+        if (!shouldFireNotification(task, dueAt, now)) return
         val record = task!!
         TaskNotifications.notifyDue(context, taskId, record.title, record.dueAt!!)
         // 自续：排下一个槽位；1h 提醒到点后 nextReminderSlot 为 null，链条自然结束
-        val next = nextReminderSlot(record.dueAt, LocalDateTime.now()) ?: return
+        val next = nextReminderSlot(record.dueAt, now) ?: return
         AlarmReminderScheduler(context).schedule(taskId, record.title, record.dueAt, next)
     }
 

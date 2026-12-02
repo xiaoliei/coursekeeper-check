@@ -23,15 +23,23 @@ fun TaskRecord.needsReminder(now: LocalDateTime): Boolean =
     completedAt == null && dueAt != null && nextReminderSlot(dueAt, now) != null
 
 /**
- * 到点通知的放行条件：任务存在、未完成、截止时间未改。
+ * 到点通知的放行条件：任务存在、未完成、截止时间未改、**且当前时刻还没到截止**。
  * 排上的闹钟可能在到点前因"删除/完成/改期"失效（例如进程被杀没来得及对账），这里兜底。
+ *
+ * 迟到广播（E 复核 P2）：系统投递可能晚于槽位时刻——Doze 维护窗口、精确闹钟降级为
+ * 10 分钟窗口等；若此时已过截止，再提醒已无意义（提醒口径是"截止前 24h/1h"，不追发），
+ * 静默丢弃，也不续下一槽位。等号边界：`now == dueAt` 视为已过（`isAfter` 严格，
+ * 与 [reminderSlots] "slot exactly at now is treated as past" 同口径）。
  */
-fun shouldFireNotification(task: TaskRecord?, dueAt: LocalDateTime): Boolean =
-    task != null && task.completedAt == null && task.dueAt == dueAt
+fun shouldFireNotification(task: TaskRecord?, dueAt: LocalDateTime, now: LocalDateTime): Boolean =
+    task != null && task.completedAt == null && task.dueAt == dueAt && dueAt.isAfter(now)
 
 private val DUE_FORMAT = DateTimeFormatter.ofPattern("MM-dd HH:mm")
 
-/** 通知文案。槽位都在截止之前，到点时截止必然还在未来，"将在"恒成立。 */
+/**
+ * 通知文案。放行守卫保证只有 `dueAt > now`（截止仍在未来）才会走到这里，"将在"恒成立；
+ * 截止后送达的迟到广播已被 [shouldFireNotification] 拦下，不再出现"将在…截止"的过期文案。
+ */
 fun reminderText(title: String, dueAt: LocalDateTime): String =
     "「$title」将在 ${dueAt.format(DUE_FORMAT)} 截止"
 

@@ -274,7 +274,7 @@ class TaskSubmissionSyncTest : DataTestBase() {
         assertTrue(listOf(task.toView(emptyList(), now)).visible(TaskStatusFilter.OPEN, null).isEmpty())
         assertEquals(1, listOf(task.toView(emptyList(), now)).visible(TaskStatusFilter.DONE, null).size)
         assertFalse(task.needsReminder(now))
-        assertFalse(shouldFireNotification(task, due))
+        assertFalse(shouldFireNotification(task, due, now))
         val stats = StatisticsService.compute(state, CourseStats(), now)
         assertEquals(1, stats.weekCompletedCount)
         assertEquals(1f, stats.completionRate)

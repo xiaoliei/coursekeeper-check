@@ -79,12 +79,30 @@ class ReminderContractTest {
     }
 
     @Test
-    fun `notification fires only for existing open task with unchanged due`() {
+    fun `notification fires only for existing open task with unchanged due before deadline`() {
         val dueAt = LocalDateTime.of(2026, 11, 13, 12, 0)
-        assertTrue(shouldFireNotification(record(dueAt = dueAt), dueAt))
-        assertFalse(shouldFireNotification(null, dueAt))
-        assertFalse(shouldFireNotification(record(dueAt = dueAt, completedAt = now), dueAt))
-        assertFalse(shouldFireNotification(record(dueAt = dueAt.plusMinutes(5)), dueAt))
+        val beforeDue = dueAt.minusMinutes(1)
+        assertTrue(shouldFireNotification(record(dueAt = dueAt), dueAt, beforeDue))
+        assertFalse(shouldFireNotification(null, dueAt, beforeDue))
+        assertFalse(shouldFireNotification(record(dueAt = dueAt, completedAt = now), dueAt, beforeDue))
+        assertFalse(shouldFireNotification(record(dueAt = dueAt.plusMinutes(5)), dueAt, beforeDue))
+    }
+
+    @Test
+    fun `late alarm delivered after the deadline is dropped`() {
+        // E 复核 P2：已排闹钟晚于截止才送达（Doze 维护窗口、精确闹钟降级为 10 分钟窗口等）。
+        // 截止已成过去，提醒口径是"截止前 24h/1h"，不追发——静默丢弃。
+        val dueAt = LocalDateTime.of(2026, 11, 13, 12, 0)
+        assertFalse(shouldFireNotification(record(dueAt = dueAt), dueAt, dueAt.plusMinutes(5)))
+        assertFalse(shouldFireNotification(record(dueAt = dueAt), dueAt, dueAt.plusSeconds(1)))
+    }
+
+    @Test
+    fun `exactly at the deadline is treated as past`() {
+        // 等号边界与 reminderSlots 同口径（isAfter 严格）：now == dueAt 不放行。
+        // 生产时钟带纳秒，等号在实践中不可达；若日后改成 !isBefore，这条用例会红，需同步改口径说明。
+        val dueAt = LocalDateTime.of(2026, 11, 13, 12, 0)
+        assertFalse(shouldFireNotification(record(dueAt = dueAt), dueAt, dueAt))
     }
 
     @Test
