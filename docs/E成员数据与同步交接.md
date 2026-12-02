@@ -1,6 +1,6 @@
 # E 成员：本地数据与同步交接
 
-更新日期为 2026-11-23。依据六人分工、已生效的《任务字段与通知规则 v1.1》（文件仍名为 v1.0）、B《课程与周次规则 v0.3》和 C 的问题处理回报。CD-01 已由 D 完成真机验收。本轮依据《D-作业多状态问题分析与分工》及 C 的处理回报，交付跨同步课程编号缓存。
+更新日期为 2026-12-02。依据六人分工、已生效的《任务字段与通知规则 v1.1》（文件仍名为 v1.0）、B《课程与周次规则 v0.3》和 C 的问题处理回报。CD-01 已由 D 完成真机验收。本轮按《2026-11-30-全组未完成清单-精简收尾版》整理恢复样例、复核 D 并刷新交接现状。
 
 ## 开发范围
 
@@ -80,11 +80,11 @@ DataStore 只保存选中学校、引导完成标记；`completeOnboarding()` �
 
 ## C 的同步输入与合并规则
 
-`SchoolAdapter` 提供 `schoolId`、`checkSession()`、`fetchCourses()`、`fetchTasks()`。会话返回 VALID/EXPIRED/OFFLINE。模块返回 `ModuleResult.Success(records, completeSnapshot)` 或 `Failure(reason, retryable)`。`completeSnapshot` 默认 `false`，用于明确授权课表镜像清理。同步记录的异常信息使用枚举错误码。
+`SchoolAdapter` 提供 `schoolId`、`checkSession()`、`fetchCourses()`、`fetchTasks()`。会话返回 VALID/EXPIRED/OFFLINE。模块返回 `ModuleResult.Success(records, completeSnapshot, sourceCourseIds)` 或 `Failure(reason, retryable)`。`completeSnapshot` 默认 `false`，用于明确授权课表镜像清理。同步记录的异常信息使用枚举错误码。
 
 `ImportedCourse(externalId, CourseDraft)` 要求稳定外部 ID。`ImportedTask(externalId?, TaskDraft, courseExternalId?, sourceCourseId?, sourceCourseName?, schoolSubmission?)` 由 C 填已验证的作业稳定 ID；课程关联使用外部课程 ID，由 E 解析到本地 ID，未知关联可空。不接受 C 猜测的本地 UUID。
 
-C 的首校适配器取 MYSTU 作业链接 `view.php?id=` 的编号作为 externalId。缺少稳定 ID 的任务暂缓入库并计入 `missingIdentity`。MYSTU 与教务使用不同的课程编号，首校的作业课程关联保持为空。`sourceCourseId` / `sourceCourseName` 作为来源信息落库，供后续确认映射；即使来源编号或名称恰好与本地课程相同，也不自动关联。截止时间待定的任务可正常保存。
+C 的首校适配器取 MYSTU 作业链接 `view.php?id=` 的编号作为 externalId。缺少稳定 ID 的任务暂缓入库并计入 `missingIdentity`。MYSTU 与教务使用不同的课程编号，来源数字 ID 不直接当作教务编号。C 已在 `7203870` 接入 `CourseLinker`：显式教务编号优先，否则尝试按来源课程名规范化后唯一匹配；无匹配或歧义时，新任务未关联，旧任务保留原关联。`sourceCourseId` / `sourceCourseName` 同时落库。现有名称裁剪仍有“软件工程 下”及“（双语）软件工程”误关联边界，由 C 按 A 清单修复，不能承诺绝不误绑。截止时间待定的任务可正常保存。
 
 `schoolSubmission` 原样保存 C 返回的 `SUBMITTED / NOT_SUBMITTED / DRAFT / REOPENED / UNKNOWN` 或空值。只有严格等于 `SUBMITTED` 时，才给未手动修改、未完成的同步任务填入本次同步时刻的 `completedAt`，不置位 `manualDirty`。完成时间使用 Repository 的本地时区，与手动完成一致。新记录初始版本为 1；已有记录的学校字段变化与自动完成同次合并只递增一次版本。
 
@@ -125,10 +125,10 @@ C 的首校适配器取 MYSTU 作业链接 `view.php?id=` 的编号作为 extern
 
 跨学期同编号课程仍依赖 C 提供可靠的学期标识。首校当前返回的课表没有可确认的学年学期，`termTag` 仍为空。日后启用学期前缀时，需同时迁移旧课程的身份并验证本地 `courseId`、任务关联和删除墓碑可延续。
 
-## 2026-11-20 问题清单处理状态
+## 当前问题处理状态（2026-12-02）
 
-- **CD-01**：E 已按 D v1.1 实现学校已提交自动完成与落库。D 的任务筛选、提醒对账、F 的完成率继续消费同一个 `completedAt`；本轮增加解析器到 Repository 再到这些消费接口的回归。真实页面对应作业的核验仍由 C 联调。
-- **CBE-01**：E 已保存来源课程 ID / 名称，并保护用户手动关联。MYSTU → 教务课程的映射规则仍待 B/C/E 确认，当前不会因此自动消除“未关联课程”。
+- **CD-01**：E 已按 D v1.1 实现学校已提交自动完成与落库。D 的任务筛选、提醒对账、F 的完成率继续消费同一个 `completedAt`；本轮增加解析器到 Repository 再到这些消费接口的回归。D 已提供真实作业验收，见 `evidence/d-cd01-verify/verification.md`。
+- **CBE-01**：E 已保存来源课程 ID / 名称，并保护用户手动关联。C 的自动映射已接入，D 于 11-29 验证本次输入的可匹配任务关联成功；名称裁剪边界仍待 C 修。已有完成时间或 manualDirty 的任务继续整条保护，不回溯补关联；这是当前 v1.1 行为，收尾清单的群内确认仍由团队补记。
 - **CE-01**：沿用已交付的完整非空快照清理规则。空课表仍保留缓存；要支持清空真实无课学期，C 需明确提供“确实无课”的证据及目标学期范围，再扩展输入契约，不能仅凭空列表删除。
 - **跨学期身份**：当前未获得可靠 `termTag`，暂不改现有 externalId。启用前须给旧身份到新身份的确定映射，在同一事务更新课程 externalId 与课程墓碑，保留课程本地 ID、排课和任务关联；映射冲突应整笔回滚。
 
@@ -136,13 +136,17 @@ C 的首校适配器取 MYSTU 作业链接 `view.php?id=` 的编号作为 extern
 
 C 的 `TaskParse.sourceCourseIds` 现通过 `ModuleResult.Success.sourceCourseIds` 传递到协调器，包含没有作业的课程块。E 将它与本次作业中的来源课程编号取并集，在作业合并的同一事务内保存到 `school_course_cache`。课程暂时消失或成功空结果都不清理缓存；解析失败、网络失败、非法行、版本冲突时不提交新编号。重复编号由联合主键去重。
 
-C 后续可调用 `repository.knownSourceCourseIds(schoolId)` 获取已见过的编号集合，再按确认后的索引页规则补抓。读取按学校隔离；现有 SchoolMismatch 守卫继续拒绝直接混写其他学校。该集合是历史发现记录，不代表当前学期课程名单，也不提供账号切换隔离；账号/学期范围尚未确定前，不据此自动抓取全部历史课程。
+C 已在 `7e88747` 通过 `repository.knownSourceCourseIds(schoolId)` 获取历史编号，与本次首页课程合并后补抓索引页。读取按学校隔离；现有 SchoolMismatch 守卫继续拒绝直接混写其他学校。该集合是历史发现记录，不代表当前学期课程名单，也不提供账号切换隔离；当前补抓受 C 的课程数量和软时间预算约束；跨账号、跨学期仍属基础版使用边界。
 
 任务的 manualDirty、完成时间及删除墓碑仍按 v1.1 保护。缓存独立保留发现结果，即使对应任务被保护或删除，也不会覆盖或复活任务；它不参与课程页面、任务关联或统计。空编号拒绝整个作业批次，避免把异常编号用于后续请求。
 
-E 的落库、读取与 C 现有结果透传已接通。本轮未增加学校请求；C 的索引页扩抓仍待脱敏样例与请求预算确认，因此本轮不宣称已补全首页消失的历史作业。CBE-01 的跨系统课程映射、真实无课学期清空和 termTag 迁移仍按前节约定推进。
+E 的缓存读写与 C 的补抓已接通。D 11-29 发现连续两个正常空索引页会提前停止，老模块索引覆盖也未完成；这些仍由 C 处理，缓存接通不等于历史作业已补全。真正无课清空、跨账号和跨学期身份按收尾清单作为本期边界登记。
 
-## 本地验证与审核
+## 本轮收尾交付
+
+恢复样例、复跑步骤及业务数据库与设置/提醒的边界见 [E-基础版数据恢复与操作说明](E-基础版数据恢复与操作说明.md)。对 D 的代码、单测与已有真机证据的交叉复核见 [E-D交叉复核记录-2026-12-02](E-D交叉复核记录-2026-12-02.md)。本轮未变更生产数据库结构或同步口径。基于 `878f070` 全量 441 项单元测试通过，应用与测试 APK 构建成功；D 复核发现一项迟到通知过期守卫问题，详见复核记录。用户已审核并要求分段上传 main；推送前同步远端并重新验证。
+
+## 历史验证与审核
 
 2026-11-23 基于最新主线 `5547104` 验证：全量 **365 项单元测试通过**，失败、错误、跳过均为 0；应用与设备测试 APK 构建成功。新增 `SchoolCourseCacheTest` 6 项，覆盖无作业课程发现、跨同步并集、异常批次回滚、手动保护与删除、学校隔离、关闭重开及 v4→v5 迁移。原有 v1/v2/v3 升级测试继续通过。构建副本位于 `C:\tmp\coursekeeper-e-v5-2j0tpgao`，源码及 schema 已逐文件核对一致。当前无连接设备，本轮未跑真机。用户已审核并要求上传，按数据库迁移、缓存接入与测试、交接文档分段提交；推送前同步远端并重新验证，直接上传 main。
 
