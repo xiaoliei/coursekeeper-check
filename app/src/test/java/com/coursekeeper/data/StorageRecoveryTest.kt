@@ -21,24 +21,35 @@ class StorageRecoveryTest : DataTestBase() {
             val adapter = FakeAdapter().apply {
                 courseResult = ModuleResult.Success(listOf(ImportedCourse("course", CourseDraft("持久化课程",
                     schedules = listOf(ScheduleDraft(1, 1, 2, 1, 16))))))
-                taskResult = ModuleResult.Success(listOf(ImportedTask("remote", draft(), "course")))
+                taskResult = ModuleResult.Success(listOf(
+                    ImportedTask("remote", draft(), "course"),
+                    ImportedTask("submitted", draft("学校已提交"), "course",
+                        sourceCourseId = "1001", sourceCourseName = "来源课程", schoolSubmission = "SUBMITTED"),
+                ), sourceCourseIds = setOf("1001", "empty-course"))
             }
             SyncCoordinator(repo, adapter, clock).synchronize()
-            val remote = repo.snapshot().tasks.single()
+            val remote = repo.snapshot().tasks.single { it.externalId == "remote" }
             repo.deleteTask(remote.id, remote.version)
             val manualDraft = draft("本地留存").copy(courseId = repo.snapshot().courses.single().id)
             val manual = repo.createTask(manualDraft, requestId = "persist-request")
             repo.setTaskCompleted(manual.id, true, 1)
             val expected = repo.snapshot()
+            val expectedCache = repo.knownSourceCourseIds(adapter.schoolId)
+            assertEquals(setOf("1001", "empty-course"), expectedCache)
             disk.close()
             // Business DB contains no credentials; SQLite is closed before copying its consistent file.
             context.getDatabasePath(name).copyTo(context.getDatabasePath(restoreName), overwrite = true)
             disk = CourseKeeperDatabase.open(context, restoreName)
             repo = CourseKeeperRepository(disk, clock)
             assertEquals(expected, repo.snapshot())
-            assertTrue(repo.createTask(manualDraft, requestId = "persist-request").replayed)
+            assertEquals(expectedCache, repo.knownSourceCourseIds(adapter.schoolId))
+            val replay = repo.createTask(manualDraft, requestId = "persist-request")
+            assertTrue(replay.replayed)
+            assertEquals(manual.id, replay.id)
+            assertEquals(manual.version, replay.version)
             SyncCoordinator(repo, adapter, clock).synchronize(true)
-            assertEquals(listOf(manual.id), repo.snapshot().tasks.map { it.id })
+            assertEquals(expected.tasks, repo.snapshot().tasks)
+            assertEquals(expectedCache, repo.knownSourceCourseIds(adapter.schoolId))
             assertNotNull(repo.getTask(manual.id)!!.completedAt)
         } finally {
             disk.close()
