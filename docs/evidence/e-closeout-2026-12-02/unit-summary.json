@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-02",
+  "baseCommit": "878f070a311a2f9cf3ad59a9de2efec8015d2846",
+  "localChanges": "StorageRecoveryTest: extend existing backup/restore scenario to v4 provenance and v5 cache",
+  "buildDirectory": "C:\\tmp\\coursekeeper-e-closeout-ue7szb_t",
+  "command": ":app:testDebugUnitTest",
+  "total": {
+    "tests": 441,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "reviewedSuites": {
+    "com.coursekeeper.agent.TaskWriteToolsTest": {
+      "tests": 32,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.CourseScheduleV3Test": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.MigrationV3Test": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.MigrationV4Test": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.RepositoryTest": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.ScheduleWeeksTest": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.SchoolCourseCacheTest": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.SettingsStoreTest": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.StorageRecoveryTest": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.sync.CourseLinkerTest": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.SyncCoordinatorTest": {
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.TaskSubmissionSyncTest": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.reminder.BootHintDecisionTest": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.reminder.BootStateStoreTest": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.reminder.ReminderContractTest": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.reminder.ReminderCoordinatorTest": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.reminder.ReminderSchedulerTest": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskAnomalyTest": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskBatchDeleteTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskBatchSelectionContractTest": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskContractTest": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskViewModelAnomalyTest": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskViewModelTest": {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "deviceTestsRun": false,
+  "build": {
+    "tasks": [
+      ":app:assembleDebug",
+      ":app:assembleDebugAndroidTest"
+    ],
+    "result": "SUCCESS",
+    "sourceCopyMatchesWorkspace": true
+  }
+}
