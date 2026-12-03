@@ -264,6 +264,73 @@ class TaskSubmissionSyncTest : DataTestBase() {
         assertEquals(old.syncRecords.single { it.module == SyncModule.TASKS }.lastSuccessAt, status.lastSuccessAt)
     }
 
+    /**
+     * D 2026-12-03 复验的三个缺口：补全型来源（课程页/详情页）带来 `SUBMITTED` 时要按 v1.1 落完成，
+     * 同时补来源课程名并尝试 CBE-01 关联；只有旧值缺失时才补，已有值不清空。
+     */
+    @Test fun partialSubmittedTaskCompletesAndFillsSourceCourseAndLink() = runTest {
+        val partial = ImportedTask(
+            "307652",
+            TaskDraft("软件工程实验2及实验3报告", TaskType.LAB_REPORT),
+            sourceCourseId = "38059",
+            fieldsComplete = false,
+        )
+        val adapter = FakeAdapter().apply {
+            courseResult = ModuleResult.Success(listOf(ImportedCourse("course-38059", CourseDraft("软件工程"))))
+            taskResult = ModuleResult.Success(listOf(partial))
+        }
+        val sync = coordinator(adapter)
+        sync.synchronize()
+        val discovered = repository.snapshot().tasks.single()
+        assertNull("首页没出现的课没有课程名可传", discovered.sourceCourseName)
+        assertNull(discovered.courseId)
+        assertNull(discovered.completedAt)
+
+        clock.current += Duration.ofMinutes(5)
+        adapter.taskResult = ModuleResult.Success(listOf(partial.copy(
+            sourceCourseName = "软件工程",
+            schoolSubmission = "SUBMITTED",
+        )))
+        sync.synchronize(true)
+        val done = repository.getTask(discovered.id)!!
+        assertEquals("显式提交必须写完成时间，否则界面仍显示逾期", LocalDateTime.now(clock), done.completedAt)
+        assertEquals("SUBMITTED", done.schoolSubmission)
+        assertEquals("补全来源课程名", "软件工程", done.sourceCourseName)
+        assertEquals("补全后按 CBE-01 唯一命中关联", repository.snapshot().courses.single().id, done.courseId)
+        assertEquals(2L, done.version)
+        assertEquals(1, repository.snapshot().syncRecords.single { it.module == SyncModule.TASKS }.updated)
+
+        // 已完成任务整条保护：后续补全不再改版本，也不重复计 updated。
+        adapter.taskResult = ModuleResult.Success(listOf(partial.copy(
+            sourceCourseName = "软件工程",
+            schoolSubmission = "SUBMITTED",
+        )))
+        sync.synchronize(true)
+        assertEquals(done, repository.getTask(discovered.id))
+    }
+
+    @Test fun partialSubmittedTaskNeverTouchesManuallyEditedTask() = runTest {
+        val partial = ImportedTask(
+            "307652",
+            draft("课程页发现的作业"),
+            sourceCourseId = "38059",
+            fieldsComplete = false,
+        )
+        val adapter = FakeAdapter().apply { taskResult = ModuleResult.Success(listOf(partial)) }
+        val sync = coordinator(adapter)
+        sync.synchronize()
+        val old = repository.snapshot().tasks.single()
+        repository.updateTask(old.id, old.version, draft("用户改名"))
+        val touched = repository.getTask(old.id)!!
+
+        adapter.taskResult = ModuleResult.Success(listOf(partial.copy(schoolSubmission = "SUBMITTED")))
+        sync.synchronize(true)
+        val after = repository.getTask(old.id)!!
+        assertEquals("manualDirty 整条保护：不改标题、不自动完成", touched, after)
+        assertEquals("用户改名", after.title)
+        assertNull(after.completedAt)
+    }
+
     @Test fun conflictingSubmissionStatusesRejectWholeModule() = runTest {
         val adapter = FakeAdapter().apply {
             taskResult = ModuleResult.Success(listOf(imported("SUBMITTED"), imported("NOT_SUBMITTED")))

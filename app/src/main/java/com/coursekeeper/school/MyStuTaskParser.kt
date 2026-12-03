@@ -157,6 +157,9 @@ class MyStuTaskParser : SchoolPageParser {
         val tasks = mutableListOf<ImportedTask>()
         val seen = LinkedHashSet<String>()
         val detailUrls = LinkedHashMap<String, String>()
+        // 首页没出现的课没有名字可传（D 2026-12-03：应用密码学的作业补回来后因 sourceCourseName=null
+        // 无法走 CBE-01 关联）。课程页标题自带课程名（`<title>课程：应用密码学</title>`），优先用调用方给的。
+        val sourceName = courseName ?: courseNameOf(html)
         for (match in ACTIVITY_LINK.findAll(html)) {
             val detailUrl = match.groupValues[1]
             val externalId = match.groupValues[2].takeIf { it.isNotBlank() } ?: continue
@@ -171,7 +174,7 @@ class MyStuTaskParser : SchoolPageParser {
                 fields = TaskDraft(title = title, type = typeOf(title), dueAt = DueDates.parse(text)),
                 courseExternalId = null,
                 sourceCourseId = courseId,
-                sourceCourseName = courseName,
+                sourceCourseName = sourceName,
                 // 课程页不显示提交状态：留空，交给“未知就不自动完成”的既有口径。
                 schoolSubmission = null,
                 // 只是“发现”历史作业：不给已有任务覆盖截止/状态（合并层据此跳过更新）。
@@ -215,6 +218,13 @@ class MyStuTaskParser : SchoolPageParser {
     /** 课程页骨架：`course-content` 区块容器或 course-view 页面 id。 */
     private fun looksLikeCoursePage(html: String): Boolean =
         COURSE_PAGE_MARKERS.any { it.containsMatchIn(html) }
+
+    /** 课程页标题里的课程名（`<title>课程：应用密码学</title>`）；取不到返回 null，由调用方保持未关联。 */
+    private fun courseNameOf(html: String): String? =
+        COURSE_PAGE_TITLE.find(html)
+            ?.groupValues?.get(1)
+            ?.let { plainText(it).take(MAX_TITLE_LENGTH) }
+            ?.takeIf { it.isNotBlank() }
 
     override fun parseTasks(html: String): TaskParse {
         val warnings = mutableListOf<String>()
@@ -390,6 +400,11 @@ class MyStuTaskParser : SchoolPageParser {
         val COURSE_PAGE_MARKERS = listOf(
             Regex("""class="course-content""""),
             Regex("""id="page-course-view"""),
+        )
+        /** 课程页标题：Moodle 的 `<title>课程：[2026秋] 应用密码学 方若宇</title>`；无前缀时整段都当课程名。 */
+        val COURSE_PAGE_TITLE = Regex(
+            """<title[^>]*>\s*(?:课程\s*[:：]\s*)?(.*?)</title>""",
+            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
         )
 
         // ---- 作业详情页（补全到期与提交状态，C 2026-12-03）----

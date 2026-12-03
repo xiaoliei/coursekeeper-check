@@ -69,6 +69,24 @@ class MyStuCoursePageParserTest {
     }
 
     @Test
+    fun courseNameFallsBackToPageTitleWhenCallerHasNone() {
+        // D 2026-12-03：应用密码学不在首页 feed，补抓时没有课程名，CBE-01 无从映射。
+        val result = parser.parseCoursePage(
+            fixture("mystu-course-page-activities.html"), courseId = "38486", courseName = null,
+        )
+
+        assertEquals("课程页标题里的课程名用于关联", "应用密码学", result.tasks.first().sourceCourseName)
+        assertTrue(result.tasks.all { it.sourceCourseName == "应用密码学" })
+    }
+
+    @Test
+    fun explicitCourseNameWinsOverPageTitle() {
+        val result = parse(fixture("mystu-course-page-activities.html"))
+
+        assertEquals("[2026秋] 应用密码学 方若宇", result.tasks.first().sourceCourseName)
+    }
+
+    @Test
     fun unknownPageIsNotTreatedAsRecognizedCoursePage() {
         val result = parse("<html><body><p>页面结构变化</p></body></html>")
 

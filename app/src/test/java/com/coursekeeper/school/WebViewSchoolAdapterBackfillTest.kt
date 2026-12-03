@@ -253,6 +253,77 @@ class WebViewSchoolAdapterBackfillTest {
         assertEquals("补抓结果已进入作业列表", 12, result.records.count { it.externalId?.startsWith("9") == true })
     }
 
+    /**
+     * D 2026-12-03 复验缺口（请求预算口径）：详情补全原先是“每门课 ≤4 次”，D 账号一轮实测 11 次，
+     * 与文档“每次同步 ≤4”不符，且会随课数放大。现在单课 ≤4、整次同步共享 12 次。
+     */
+    @Test
+    fun detailRequestsAreCappedPerCourse() = runTest {
+        val requested = mutableListOf<String>()
+        val adapter = adapterFor { url ->
+            when {
+                url == SchoolCatalog.default.taskListUrl -> HttpReply(200, sparseHomepageFor("1001"), url)
+                "course/view.php" in url -> HttpReply(200, coursePageWithActivities("1001", 6), url)
+                "view.php" in url -> {
+                    requested += url
+                    HttpReply(200, detailPage(), url)
+                }
+                else -> HttpReply(200, fixture("mystu-assign-index-empty.html"), url)
+            }
+        }
+
+        adapter.fetchTasks()
+
+        assertEquals("单课最多 4 次详情请求", 4, requested.size)
+    }
+
+    @Test
+    fun detailRequestsShareOneBudgetAcrossCourses() = runTest {
+        val requestedDetails = mutableListOf<String>()
+        val known = (1..12).map { "10$it" }.toSet()
+        val adapter = adapterFor(known = known) { url ->
+            when {
+                url == SchoolCatalog.default.taskListUrl -> HttpReply(200, sparseHomepageFor("1001"), url)
+                "course/view.php" in url ->
+                    HttpReply(200, coursePageWithActivities(url.substringAfter("id="), 6), url)
+                "view.php" in url -> {
+                    requestedDetails += url
+                    HttpReply(200, detailPage(), url)
+                }
+                else -> HttpReply(200, fixture("mystu-assign-index-empty.html"), url)
+            }
+        }
+
+        adapter.fetchTasks()
+
+        assertEquals("整次同步跨课合计最多 12 次详情请求", 12, requestedDetails.size)
+    }
+
+    /** 课程页活动列表（6 条），用于验证详情请求预算；标题/结构同真实页。 */
+    private fun coursePageWithActivities(courseId: String, count: Int): String = buildString {
+        append("""<html><head><title>课程：补抓课</title></head>""")
+        append("""<body id="page-course-view-topics"><div class="course-content"><ul class="weeks">""")
+        append("""<li id="section-1" class="section main clearfix"><ul class="section img-text">""")
+        repeat(count) { index ->
+            append(
+                """<li class="activity assign modtype_assign"><div class="activityinstance">""" +
+                    """<a href="https://my.stu.edu.cn/courses/campus/mod/assign/view.php?id=9${courseId}0$index"""" +
+                    """ class="aalink"><span class="instancename">作业$index<span class="accesshide"> 作业</span>""" +
+                    """</span></a></div></li>""",
+            )
+        }
+        append("""</ul></li></ul></div></body></html>""")
+    }
+
+    private fun detailPage(): String = """
+        <html><body id="page-mod-assign-view"><div role="main">
+        <div class="box generalbox"><table>
+          <tr><td class="c0">截止时间:</td> <td class="c1">2026年11月15日 星期日 23:59</td></tr>
+        </table></div>
+        <div id="userfiles" class="box generalbox nofiles">没有提交任何文件</div>
+        </div></body></html>
+    """.trimIndent()
+
     @Test
     fun homepageWinsWhenIndexRepeatsTheSameAssignment() = runTest {
         val adapter = adapterFor { url ->

@@ -93,10 +93,26 @@ internal suspend fun CourseKeeperRepository.mergeTasks(
         // 已有任务只**补**它知道的到期时间/提交状态，绝不拿页面没显示的字段去清空已入库的值
         // （2026-12-03 真机：软件工程实验报告4及实验报告5 的截止与状态就是这样被清掉的）。
         if (old != null && !item.fieldsComplete) {
+            // 补全型来源（课程页活动列表 + 详情页）同样会带来“来源课程/提交状态”：
+            // D 2026-12-03 真机缺口——只补到期/状态会让已提交的旧作业继续显示逾期，
+            // 补回来的作业也没有来源课程，CBE-01 永远无法关联。
             val dueAt = item.fields.dueAt ?: old.dueAt
             val status = item.schoolSubmission ?: old.schoolSubmission
-            if (dueAt != old.dueAt || status != old.schoolSubmission) {
-                dao.updateTask(old.copy(dueAt = dueAt, schoolSubmission = status, version = nextVersion(old.version)))
+            val sourceCourseId = item.sourceCourseId ?: old.sourceCourseId
+            val sourceCourseName = item.sourceCourseName ?: old.sourceCourseName
+            // 已有关联优先保留（手动关联另受 manualDirty 保护）；没有时才按 CBE-01 唯一命中补一次。
+            val courseId = old.courseId ?: (
+                item.courseExternalId ?: CourseLinker.resolve(sourceCourseName, linkableCourses)
+                )?.let { dao.importedCourse(RecordSource.SYNC, it)?.id }
+            // D v1.1：显式 SUBMITTED 不写完成时间就等于“已提交仍逾期”（307652 实例）。
+            val schoolCompletedAt = if (status == "SUBMITTED")
+                LocalDateTime.ofInstant(completedAt, clock.zone) else null
+            val merged = old.copy(dueAt = dueAt, schoolSubmission = status, courseId = courseId,
+                sourceCourseId = sourceCourseId, sourceCourseName = sourceCourseName,
+                completedAt = schoolCompletedAt ?: old.completedAt)
+            if (merged != old) {
+                checkData(old.version == before?.version, DataError.VERSION_CONFLICT)
+                dao.updateTask(merged.copy(version = nextVersion(old.version)))
                 counts = counts.copy(updated = counts.updated + 1)
             }
             continue
