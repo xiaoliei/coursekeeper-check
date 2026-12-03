@@ -200,6 +200,11 @@ class MyStuTaskParser : SchoolPageParser {
     /**
      * 作业详情页：`开放时间 / 截止时间` 是一张两列小表（D 2026-12-03 样例），
      * 提交区文字可判「没有提交任何文件 / 已提交 / 草稿」。只取这两项，页面没有就留 null。
+     *
+     * 2026-12-03 补（D 第三次复验的样例）：老模块 `assignment` 已提交时提交区只列文件，
+     * **没有「已提交」字样**（`<h3>提交的作业</h3>` + `#userfiles` 里的
+     * `pluginfile.php/.../mod_assignment/submission/...` 链接），旧逻辑会判 null → 任务一直显示逾期。
+     * 现在把「提交区存在提交文件链接」也判为 `SUBMITTED`。
      */
     override fun parseTaskDetail(html: String): TaskDetail? {
         if (!DETAIL_PAGE_MARKERS.any { it.containsMatchIn(html) }) return null
@@ -208,8 +213,11 @@ class MyStuTaskParser : SchoolPageParser {
             ?: DueDates.parse(text)
         val status = when {
             "没有提交任何文件" in text || "未提交" in text || "没有作业" in text -> "NOT_SUBMITTED"
-            "已提交" in text -> "SUBMITTED"
+            // 草稿优先于文件链接：草稿箱也可能有文件，不能当已提交。
             "草稿" in text -> "DRAFT"
+            // 老模块提交后只有文件列表、没有「已提交」字样（D 的“报告一”样例）。
+            SUBMISSION_FILE.containsMatchIn(html) -> "SUBMITTED"
+            "已提交" in text -> "SUBMITTED"
             else -> null
         }
         return TaskDetail(dueAt = due, schoolSubmission = status)
@@ -420,5 +428,7 @@ class MyStuTaskParser : SchoolPageParser {
             Regex("""截止时间"""),
             Regex("""提交的作业"""),
         )
+        /** 提交区里的已提交文件链接（老 `assignment` 与新 `assign` 两套路径）。 */
+        val SUBMISSION_FILE = Regex("""pluginfile\.php/[^"']*/mod_assign(?:ment)?/submission/""")
     }
 }

@@ -52,6 +52,45 @@ class MyStuTaskDetailParserTest {
         assertNull(parser.parseTaskDetail("<html><body><p>页面结构变化</p></body></html>"))
     }
 
+    private fun fixture(name: String): String =
+        javaClass.classLoader!!.getResourceAsStream("school/$name")!!.readBytes().decodeToString()
+
+    /**
+     * D 2026-12-03 第三次复验的缺口：老模块已提交页只有 `<h3>提交的作业</h3>` + `#userfiles` 文件链接，
+     * 没有「已提交」字样；旧解析返回 null，任务一直显示逾期。
+     */
+    @Test
+    fun submittedFileWithoutSubmittedTextStillMapsToSubmitted() {
+        val detail = parser.parseTaskDetail(fixture("mystu-detail-submitted-files.html"))
+
+        assertEquals("截止时间仍从日期表取", LocalDateTime.of(2026, 11, 8, 23, 59), detail?.dueAt)
+        assertEquals("提交区有文件链接即已提交", "SUBMITTED", detail?.schoolSubmission)
+    }
+
+    @Test
+    fun unsubmittedSampleHasNoSubmissionFileAndStaysNotSubmitted() {
+        val detail = parser.parseTaskDetail(fixture("mystu-detail-unsubmitted.html"))
+
+        assertEquals(LocalDateTime.of(2026, 11, 16, 10, 20), detail?.dueAt)
+        assertEquals("没有提交任何文件 = 未提交", "NOT_SUBMITTED", detail?.schoolSubmission)
+    }
+
+    /** 草稿箱也可能有文件链接，不能当已提交。 */
+    @Test
+    fun draftPageWithFileLinkStaysDraft() {
+        val html = """
+            <html><body id="page-mod-assignment-view"><div role="main">
+              <div id="dates" class="box generalbox"><table>
+                <tr><td class="c0">截止时间:</td> <td class="c1">2026年11月8日 星期日 23:59</td></tr>
+              </table></div>
+              <div id="userfiles" class="box generalbox"><a href="https://my.stu.edu.cn/courses/campus/pluginfile.php/1/mod_assign/submission/2/draft.docx">draft.docx</a></div>
+              <div class="draft">草稿</div>
+            </div></body></html>
+        """.trimIndent()
+
+        assertEquals("DRAFT", parser.parseTaskDetail(html)?.schoolSubmission)
+    }
+
     /** 适配器：课程页发现的作业缺到期/状态时，按详情页补全，并把结果用于创建/更新。 */
     @Test
     fun adapterEnrichesCoursePageTaskFromDetailPage() = runTest {
