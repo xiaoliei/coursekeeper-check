@@ -205,16 +205,21 @@ class MyStuTaskParser : SchoolPageParser {
      * **没有「已提交」字样**（`<h3>提交的作业</h3>` + `#userfiles` 里的
      * `pluginfile.php/.../mod_assignment/submission/...` 链接），旧逻辑会判 null → 任务一直显示逾期。
      * 现在把「提交区存在提交文件链接」也判为 `SUBMITTED`。
+     *
+     * 2026-12-03 再补（D 第四轮 P3）：`草稿` 只在**提交控件区块**（`#userfiles` / 提交状态区）里匹配，
+     * 不再整页匹配——避免已提交页面的帮助文案/导航里恰好出现「草稿」被误判为草稿而漏掉自动完成。
+     * 判定顺序不变（未提交 → 草稿 → 文件链接 → 已提交）。
      */
     override fun parseTaskDetail(html: String): TaskDetail? {
         if (!DETAIL_PAGE_MARKERS.any { it.containsMatchIn(html) }) return null
         val text = plainText(html)
         val due = DUE_CELL.find(html)?.groupValues?.get(1)?.let { DueDates.parse(plainText(it)) }
             ?: DueDates.parse(text)
+        val submissionText = submissionAreaText(html)
         val status = when {
             "没有提交任何文件" in text || "未提交" in text || "没有作业" in text -> "NOT_SUBMITTED"
-            // 草稿优先于文件链接：草稿箱也可能有文件，不能当已提交。
-            "草稿" in text -> "DRAFT"
+            // 草稿优先于文件链接：草稿箱也可能有文件，不能当已提交；但只在提交控件区块里认。
+            "草稿" in submissionText -> "DRAFT"
             // 老模块提交后只有文件列表、没有「已提交」字样（D 的“报告一”样例）。
             SUBMISSION_FILE.containsMatchIn(html) -> "SUBMITTED"
             "已提交" in text -> "SUBMITTED"
@@ -222,6 +227,12 @@ class MyStuTaskParser : SchoolPageParser {
         }
         return TaskDetail(dueAt = due, schoolSubmission = status)
     }
+
+    /** 提交控件区块的纯文本：`#userfiles` 与提交状态表/块；整页的「草稿」字样不参与判定。 */
+    private fun submissionAreaText(html: String): String =
+        SUBMISSION_AREA.flatMap { pattern -> pattern.findAll(html).map { it.value } }
+            .joinToString(" ")
+            .let(::plainText)
 
     /** 课程页骨架：`course-content` 区块容器或 course-view 页面 id。 */
     private fun looksLikeCoursePage(html: String): Boolean =
@@ -430,5 +441,13 @@ class MyStuTaskParser : SchoolPageParser {
         )
         /** 提交区里的已提交文件链接（老 `assignment` 与新 `assign` 两套路径）。 */
         val SUBMISSION_FILE = Regex("""pluginfile\.php/[^"']*/mod_assign(?:ment)?/submission/""")
+        /** 提交控件区块：`#userfiles` 与提交状态表/块；「草稿」只在这里判定。 */
+        val SUBMISSION_AREA = listOf(
+            Regex("""<div[^>]*id="userfiles"[^>]*>.*?</div>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)),
+            Regex(
+                """<(?:table|div)[^>]*class="[^"]*submissionstatus[^"]*"[^>]*>.*?</(?:table|div)>""",
+                setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
+            ),
+        )
     }
 }

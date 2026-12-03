@@ -75,7 +75,7 @@ class MyStuTaskDetailParserTest {
         assertEquals("没有提交任何文件 = 未提交", "NOT_SUBMITTED", detail?.schoolSubmission)
     }
 
-    /** 草稿箱也可能有文件链接，不能当已提交。 */
+    /** 草稿状态在提交控件区块内：即使草稿箱有文件链接，也不能当已提交。 */
     @Test
     fun draftPageWithFileLinkStaysDraft() {
         val html = """
@@ -83,12 +83,31 @@ class MyStuTaskDetailParserTest {
               <div id="dates" class="box generalbox"><table>
                 <tr><td class="c0">截止时间:</td> <td class="c1">2026年11月8日 星期日 23:59</td></tr>
               </table></div>
+              <table class="submissionstatus"><tr><th>提交状态</th><td>草稿</td></tr></table>
               <div id="userfiles" class="box generalbox"><a href="https://my.stu.edu.cn/courses/campus/pluginfile.php/1/mod_assign/submission/2/draft.docx">draft.docx</a></div>
-              <div class="draft">草稿</div>
             </div></body></html>
         """.trimIndent()
 
         assertEquals("DRAFT", parser.parseTaskDetail(html)?.schoolSubmission)
+    }
+
+    /**
+     * D 2026-12-03 第四轮 P3：已提交页面的帮助文案/导航里可能恰好出现「草稿」。
+     * 「草稿」只在提交控件区块里判定，正文里的草稿字样不能把已提交作业判成草稿。
+     */
+    @Test
+    fun draftWordInBodyHelpTextDoesNotOverrideSubmittedFile() {
+        val html = """
+            <html><body id="page-mod-assignment-view"><div role="main">
+              <div id="dates" class="box generalbox"><table>
+                <tr><td class="c0">截止时间:</td> <td class="c1">2026年11月8日 星期日 23:59</td></tr>
+              </table></div>
+              <p>提示：已提交的作业不能保存为草稿。</p>
+              <div id="userfiles" class="box generalbox"><a href="https://my.stu.edu.cn/courses/campus/pluginfile.php/1/mod_assignment/submission/3/report.docx">report.docx</a></div>
+            </div></body></html>
+        """.trimIndent()
+
+        assertEquals("SUBMITTED", parser.parseTaskDetail(html)?.schoolSubmission)
     }
 
     /** 适配器：课程页发现的作业缺到期/状态时，按详情页补全，并把结果用于创建/更新。 */
