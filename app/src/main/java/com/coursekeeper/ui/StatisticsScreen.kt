@@ -17,15 +17,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.coursekeeper.statistics.ChartLayout
 import com.coursekeeper.statistics.StatisticsUi
+import com.coursekeeper.ui.components.DueDistributionChart
 import com.coursekeeper.ui.components.KeeperCard
+import com.coursekeeper.ui.components.TypeDistributionChart
 import com.coursekeeper.ui.theme.KeeperMuted
 
 /**
- * 数据看板（成员 F，W2 文字骨架）。
+ * 数据看板（成员 F）。
  *
- * 消费 StatisticsService 的计算结果，渲染文字版：周完成率、类型分布、截止分布、压力指数。
- * 8 条规则提示（T07）渲染在压力指数之后；Compose Canvas 图表归后续工作包。
+ * 消费 StatisticsService 的计算结果，渲染周完成率、类型分布、截止分布、压力指数。
+ * 两张分布图为 Compose Canvas 图形（类型分布横向条形、截止分布 100% 堆叠条），
+ * 几何与取整在 ChartLayout 里做，本页只负责排版。
+ * 8 条规则提示（T07）渲染在压力指数之后。
  */
 @Composable
 fun StatisticsScreen(state: StatisticsUi?, modifier: Modifier = Modifier, onRetry: () -> Unit = {}) {
@@ -43,15 +48,22 @@ fun StatisticsScreen(state: StatisticsUi?, modifier: Modifier = Modifier, onRetr
         }
         KeeperCard {
             Text("类型分布", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            if (ui.typeDistribution.isEmpty()) Text("暂无", fontSize = 12.sp, color = KeeperMuted)
-            ui.typeDistribution.forEach { slice ->
-                Text("${slice.label} × ${slice.count}", fontSize = 13.sp)
+            if (ui.weekTaskCount == 0 || ui.typeDistribution.isEmpty()) {
+                Text("本周暂无截止任务，类型分布待有任务后展示", fontSize = 12.sp, color = KeeperMuted)
+            } else {
+                TypeDistributionChart(ChartLayout.typeBars(ui.typeDistribution, ui.weekTaskCount))
+                Text("本周截止任务 ${ui.weekTaskCount} 项 · 含已完成", fontSize = 12.sp, color = KeeperMuted)
             }
         }
         KeeperCard {
             Text("截止分布", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text("已过截止 ${ui.dueDist.overdue} · 本周 ${ui.dueDist.thisWeek} · 下周 ${ui.dueDist.next7Days}",
-                fontSize = 13.sp)
+            val dueTotal = ui.dueDist.overdue + ui.dueDist.thisWeek + ui.dueDist.next7Days
+            if (dueTotal == 0) {
+                Text("暂无截止任务", fontSize = 12.sp, color = KeeperMuted)
+            } else {
+                DueDistributionChart(ChartLayout.dueSegments(ui.dueDist))
+                Text("已过截止 / 本周 / 下周合计 $dueTotal 项 · 含已完成", fontSize = 12.sp, color = KeeperMuted)
+            }
         }
         KeeperCard {
             Text("压力指数", fontSize = 14.sp, fontWeight = FontWeight.Bold)
