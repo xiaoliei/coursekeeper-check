@@ -80,3 +80,24 @@
 
 - 仅 D 本人账号；样例已脱敏（姓名→同学、用户 ID→0、`sesskey`→REDACTED、文件名→`draft-file.docx`），原始页面未入仓。
 - 草稿是用户的正式作业；截止 2026-12-10 15:45 后学校会自动提交，这是学校行为，与本次复现无关。
+
+## 九、2026-12-04 真机复验：修复未覆盖 feed 路径（P1 仍未闭环）
+
+- 分支 `fix/draft-scope-navtree`（最终 `616adf9`，494/0/0）装包（01:34）→ 用户重新登录 → 01:35:37 同步成功（TASKS `IDLE`、`inserted=0`、`updated=1`、`protected=7`）。
+- **结果：309125 被标完成**：`schoolSubmission=SUBMITTED`、`completedAt=2026-12-04T01:35:37.210052`、`version=2`、`manualDirty=0`；完成/待办 7/9 → 8/8；其余 15 条不变、tombstones=0。
+- **根因不是详情解析器**：本次同步落盘中，309125 的详情页**没有被抓取**——软件工程只抓了 306298 / 307468 / 307652 / 308661 四条（每课预算 4），309125 是第 5 条。首页 feed（`我的主页`）对它的原文是：
+  ```html
+  <div class="assignment overview">
+    <div class="name">作业 (2.2): <a href=".../mod/assignment/view.php?id=309125">软件工程实验报告4及实验报告5</a></div>
+    <div class="info">截止时间: 2026年12月10日 星期四 15:45</div>
+    <div class="details">已提交, 没有评分</div>
+  </div>
+  ```
+  `submissionOf` 把「已提交」映射为 `SUBMITTED`，v1.1 直接自动完成——详情页的「提交草稿」没有被使用。
+- **结论**：`616adf9` 的详情解析器修复正确但**不足以**关闭本 P1；真正的触发路径是 **feed 的「已提交」状态 + 未做详情核验**。该分支不能按「修复 P1」推送。
+- **下一步修复方向**（需 C 的 adapter/解析 + D 的 v1.1 口径）：
+  1. feed 中状态为 `SUBMITTED` 的任务，自动完成前先抓详情页核验；详情为 `DRAFT` 时降级为 `DRAFT`、不完成；
+  2. 或 v1.1 改为「只有详情页确认的 `SUBMITTED` 才自动完成」，feed 状态只作发现/展示；
+  3. 预算与已保护任务过滤一并设计（只对未完成且 feed 报 `SUBMITTED` 的任务发请求）。
+- **数据处置**：309125 当前被误标完成。用户可在任务页「已完成 → 309125 → ⋯ → 恢复待办」手动撤销（会置 `manualDirty=1`，之后不再自动完成，需手动勾）；或保留完成态等 12-10 自动提交。**不要直接改库回退**（违反硬约束）。
+- **实际处置（2026-12-04 01:4x，用户选择恢复待办）**：App 内「已完成 → 309125 → ⋯ → 恢复待办」成功：`completedAt=null`、`manualDirty=1`、`version=3`；完成/待办回到 **7/9**；`schoolSubmission` 仍为 `SUBMITTED`（历史值，`manualDirty=1` 后同步整条跳过，不再改它）。截图 `09-restored.png`。
