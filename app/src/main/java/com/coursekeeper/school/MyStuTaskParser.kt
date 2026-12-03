@@ -123,7 +123,7 @@ class MyStuTaskParser : SchoolPageParser {
             ?: plainText(rowHtml.replace(anchorHtml, " "))
     }
 
-    /** 提交状态原文：同上，表头给了「状态/提交」列就用该列，否则找行内出现状态关键词的单元格。 */
+    /** 提交状态原文：同上，表头给了「状态/提交」列就用该列，否则找行内**短格且命中状态词**的单元格。 */
     private fun statusTextOf(
         cells: List<String>,
         titleCell: Int,
@@ -132,8 +132,10 @@ class MyStuTaskParser : SchoolPageParser {
         anchorHtml: String,
     ): String {
         header?.status?.let { index -> if (index in cells.indices) return cells[index] }
+        // 真实索引页的表头可能两列都叫「作业」（作业名 + 提交状态），只能靠内容判断：
+        // 状态格是“没有作业/已提交/未提交”这类短短语；标题很长且常含“提交入口”，不能只用关键词判（2026-12-03 真机）。
         return cells.withIndex().firstOrNull { (index, text) ->
-            index != titleCell && STATUS_HINT.containsMatchIn(text)
+            index != titleCell && text.length <= MAX_STATUS_TEXT_LENGTH && STATUS_HINT.containsMatchIn(text)
         }?.value ?: plainText(rowHtml.replace(anchorHtml, " "))
     }
 
@@ -207,9 +209,10 @@ class MyStuTaskParser : SchoolPageParser {
     }
 
     /**
-     * `div.details` 的提交状态原文 → 归一化值（CD-01）。只做文本映射，不推断平台规则：
+     * 索引页/概览的提交状态原文 → 归一化值（CD-01）。只做文本映射，不推断平台规则：
      * 判断“是否算完成、要不要从待办移出”仍由 D/E 按约定决定。
      * 新模块状态带「我的作业：」前缀与「未评分」尾缀（D 2026-11-21），归一前先清洗。
+     * 本校索引页把“未提交”写成「没有作业」（2026-12-03 真机样例），按未提交归一。
      */
     private fun submissionOf(detailsHtml: String): String? {
         var text = plainText(detailsHtml)
@@ -220,7 +223,7 @@ class MyStuTaskParser : SchoolPageParser {
             text.isBlank() -> null
             "草稿" in text -> "DRAFT"
             "重新提交" in text -> "REOPENED"
-            "还未提交" in text || "未提交" in text -> "NOT_SUBMITTED"
+            "还未提交" in text || "未提交" in text || "没有作业" in text -> "NOT_SUBMITTED"
             "已提交" in text -> "SUBMITTED"
             else -> "UNKNOWN"
         }
@@ -242,6 +245,9 @@ class MyStuTaskParser : SchoolPageParser {
 
     private companion object {
         const val MAX_TITLE_LENGTH = 60
+
+        /** 状态格的文本上限：标题常含“提交入口”且远超该长度，用它把标题排除在状态候选外。 */
+        const val MAX_STATUS_TEXT_LENGTH = 12
 
         /** 课程块，捕获 MYSTU 课程 ID（`course/view.php?id=` 同源）。 */
         val COURSE_BOX = Regex("""<div id="course-(\d+)"[^>]*>""")
@@ -277,8 +283,8 @@ class MyStuTaskParser : SchoolPageParser {
         val STATUS_HEADER = Regex("""状态|提交""")
         /** 行内日期前的截止语义标签（一行同时含“开放时间/截止时间”时以截止为准）。 */
         val DUE_LABEL = Regex("""截止|到期""")
-        /** 表头认不出状态列时的行内关键词兜底。 */
-        val STATUS_HINT = Regex("""提交|草稿|未交|评分""")
+        /** 表头认不出状态列时的行内状态词表（真实页把“未提交”写成“没有作业”）。 */
+        val STATUS_HINT = Regex("""提交|没有作业|未交|草稿|评分|完成""")
         /** 作业索引页骨架标记：真实页 body id + 标题 + 空页提示 + Moodle 表格类名。 */
         val INDEX_PAGE_MARKERS = listOf(
             Regex("""id="page-mod-assign(?:ment)?-index""""),

@@ -170,4 +170,28 @@ class MyStuTaskIndexParserTest {
         assertNull("没有到期日期就留空，不猜", task.fields.dueAt)
         assertEquals("SUBMITTED", task.schoolSubmission)
     }
+
+    /**
+     * 真实带作业索引页（2026-12-03 真机，脱敏见 fixture `mystu-assign-index-rows.html`）：
+     * 表头两列都叫「作业」，状态原文是「没有作业」，到期时间是 00:00。
+     * 旧实现会把含“提交入口”的标题当状态格，还会把「没有作业」判成 UNKNOWN。
+     */
+    @Test
+    fun realIndexPageWithRowsKeepsDueTimeAndReadsSchoolStatusWording() {
+        val result = parse(fixture("mystu-assign-index-rows.html"))
+
+        assertEquals("4 行全部解析", 4, result.tasks.size)
+        assertEquals(listOf("500201", "500202", "500203", "500204"), result.tasks.map { it.externalId })
+        assertTrue("结构已识别", result.structureRecognized)
+
+        val midterm = result.tasks.first { it.externalId == "500201" }
+        assertEquals("中期检查 1-21组视频提交入口 张三老师", midterm.fields.title)
+        assertEquals("到期列 00:00 不能退化成 23:59", LocalDateTime.of(2026, 9, 26, 0, 0), midterm.fields.dueAt)
+        assertEquals("本校写法「没有作业」= 未提交，不能把标题里的“提交入口”当状态", "NOT_SUBMITTED", midterm.schoolSubmission)
+
+        val finalReport = result.tasks.first { it.externalId == "500203" }
+        assertEquals(LocalDateTime.of(2026, 10, 26, 0, 0), finalReport.fields.dueAt)
+        assertEquals("NOT_SUBMITTED", finalReport.schoolSubmission)
+        assertTrue(result.warnings.isEmpty())
+    }
 }
