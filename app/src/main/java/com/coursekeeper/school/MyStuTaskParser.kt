@@ -209,17 +209,23 @@ class MyStuTaskParser : SchoolPageParser {
      * 2026-12-03 再补（D 第四轮 P3）：`草稿` 只在**提交控件区块**（`#userfiles` / 提交状态区）里匹配，
      * 不再整页匹配——避免已提交页面的帮助文案/导航里恰好出现「草稿」被误判为草稿而漏掉自动完成。
      * 判定顺序不变（未提交 → 草稿 → 文件链接 → 已提交）。
+     *
+     * 2026-12-04 补（E 登记 P1，D 真实草稿页样例 `309125`）：真实草稿页的「草稿」只在
+     * `<h3>提交草稿</h3>` 与导航树 `p.tree_item` 里，`#userfiles` 中是
+     * `mod_assignment/submission/` 文件链接——只按提交控件区块判定会落到文件链接判据、
+     * 误判 `SUBMITTED`（导致误自动完成）。因此草稿范围补上这两类节点（见 [draftScopeText]），
+     * 判序仍不变。
      */
     override fun parseTaskDetail(html: String): TaskDetail? {
         if (!DETAIL_PAGE_MARKERS.any { it.containsMatchIn(html) }) return null
         val text = plainText(html)
         val due = DUE_CELL.find(html)?.groupValues?.get(1)?.let { DueDates.parse(plainText(it)) }
             ?: DueDates.parse(text)
-        val submissionText = submissionAreaText(html)
+        val draftScope = draftScopeText(html)
         val status = when {
             "没有提交任何文件" in text || "未提交" in text || "没有作业" in text -> "NOT_SUBMITTED"
-            // 草稿优先于文件链接：草稿箱也可能有文件，不能当已提交；但只在提交控件区块里认。
-            "草稿" in submissionText -> "DRAFT"
+            // 草稿优先于文件链接：草稿箱也可能有文件，不能当已提交；判定范围见 draftScopeText。
+            "草稿" in draftScope -> "DRAFT"
             // 老模块提交后只有文件列表、没有「已提交」字样（D 的“报告一”样例）。
             SUBMISSION_FILE.containsMatchIn(html) -> "SUBMITTED"
             "已提交" in text -> "SUBMITTED"
@@ -228,9 +234,16 @@ class MyStuTaskParser : SchoolPageParser {
         return TaskDetail(dueAt = due, schoolSubmission = status)
     }
 
-    /** 提交控件区块的纯文本：`#userfiles` 与提交状态表/块；整页的「草稿」字样不参与判定。 */
-    private fun submissionAreaText(html: String): String =
-        SUBMISSION_AREA.flatMap { pattern -> pattern.findAll(html).map { it.value } }
+    /**
+     * 草稿判定的文本范围：提交控件区块（`#userfiles`、提交状态表/块）
+     * + 详情页 `<h3>` 标题 + 导航树 `p.tree_item`（2026-12-04 补导航树）。
+     *
+     * 真实草稿页（D 账号样例）只有 `<h3>提交草稿</h3>` 与导航树「提交草稿」暴露草稿状态，
+     * 而其 `#userfiles` 里是 `mod_assignment/submission/` 文件链接（会被文件链接判据误判已提交）。
+     * 正文 `<p>` 的帮助文案**不在**此范围——第四轮 P3 用例要求正文出现「草稿」不影响已提交判定。
+     */
+    private fun draftScopeText(html: String): String =
+        DRAFT_SCOPE.flatMap { pattern -> pattern.findAll(html).map { it.value } }
             .joinToString(" ")
             .let(::plainText)
 
@@ -441,11 +454,20 @@ class MyStuTaskParser : SchoolPageParser {
         )
         /** 提交区里的已提交文件链接（老 `assignment` 与新 `assign` 两套路径）。 */
         val SUBMISSION_FILE = Regex("""pluginfile\.php/[^"']*/mod_assign(?:ment)?/submission/""")
-        /** 提交控件区块：`#userfiles` 与提交状态表/块；「草稿」只在这里判定。 */
-        val SUBMISSION_AREA = listOf(
+        /**
+         * 草稿判定范围：提交控件区块（`#userfiles`、提交状态表/块）+ 详情页 `<h3>` + 导航树 `p.tree_item`。
+         * `#userfiles` 的正则是懒惰匹配、遇到第一个 `</div>` 就停；真实草稿页 `#userfiles` 是深层嵌套
+         * 文件树，取不全，所以 `h3` / `p.tree_item` 必须用各自独立的正则，不能依赖它。
+         */
+        val DRAFT_SCOPE = listOf(
             Regex("""<div[^>]*id="userfiles"[^>]*>.*?</div>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)),
             Regex(
                 """<(?:table|div)[^>]*class="[^"]*submissionstatus[^"]*"[^>]*>.*?</(?:table|div)>""",
+                setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
+            ),
+            Regex("""<h3[^>]*>(.*?)</h3>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)),
+            Regex(
+                """<p[^>]*class="[^"]*tree_item[^"]*"[^>]*>(.*?)</p>""",
                 setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
             ),
         )

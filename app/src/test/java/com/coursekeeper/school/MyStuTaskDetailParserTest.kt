@@ -92,6 +92,52 @@ class MyStuTaskDetailParserTest {
     }
 
     /**
+     * D 2026-12-04 真实草稿页（作业 309125，证据 `docs/evidence/d-draft-repro-2026-12-04/`）：
+     * 「草稿」只在 `<h3>提交草稿</h3>` 与导航树 `p.tree_item`，`#userfiles` 里是
+     * `mod_assignment/submission/` 文件链接——旧解析落到文件链接判据，把草稿误判成
+     * `SUBMITTED`（P1，会误自动完成）。
+     */
+    @Test
+    fun realDraftPageWithSubmissionFileLinkMapsToDraft() {
+        val detail = parser.parseTaskDetail(fixture("mystu-detail-draft-real.html"))
+
+        assertEquals(LocalDateTime.of(2026, 12, 10, 15, 45), detail?.dueAt)
+        assertEquals("草稿页的文件链接不能当已提交", "DRAFT", detail?.schoolSubmission)
+    }
+
+    /** 草稿标记隔离：只有 `<h3>提交草稿</h3>`、没有导航树时也判 DRAFT。 */
+    @Test
+    fun draftHeadingAloneMapsToDraft() {
+        val html = """
+            <html><body id="page-mod-assignment-view"><div role="main">
+              <div id="dates" class="box generalbox"><table>
+                <tr><td class="c0">截止时间:</td> <td class="c1">2026年12月10日 星期四 15:45</td></tr>
+              </table></div>
+              <h3>提交草稿</h3>
+              <div id="userfiles" class="box generalbox"><a href="https://my.stu.edu.cn/courses/campus/pluginfile.php/0/mod_assignment/submission/0/draft.docx">draft.docx</a></div>
+            </div></body></html>
+        """.trimIndent()
+
+        assertEquals("DRAFT", parser.parseTaskDetail(html)?.schoolSubmission)
+    }
+
+    /** 草稿标记隔离：只有导航树 `p.tree_item` 的「提交草稿」、没有 h3 时也判 DRAFT。 */
+    @Test
+    fun draftTreeItemAloneMapsToDraft() {
+        val html = """
+            <html><body id="page-mod-assignment-view"><div role="main">
+              <div id="dates" class="box generalbox"><table>
+                <tr><td class="c0">截止时间:</td> <td class="c1">2026年12月10日 星期四 15:45</td></tr>
+              </table></div>
+              <div id="userfiles" class="box generalbox"><a href="https://my.stu.edu.cn/courses/campus/pluginfile.php/0/mod_assignment/submission/0/draft.docx">draft.docx</a></div>
+              <div class="block_tree_box"><p class="tree_item branch"><span>提交草稿</span></p></div>
+            </div></body></html>
+        """.trimIndent()
+
+        assertEquals("DRAFT", parser.parseTaskDetail(html)?.schoolSubmission)
+    }
+
+    /**
      * D 2026-12-03 第四轮 P3：已提交页面的帮助文案/导航里可能恰好出现「草稿」。
      * 「草稿」只在提交控件区块里判定，正文里的草稿字样不能把已提交作业判成草稿。
      */
