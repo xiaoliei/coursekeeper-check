@@ -42,7 +42,16 @@ DB 逐字段核对（本机 `device-evidence/2026-12-03-t7/after.db`）：
 - 草稿优先：草稿页即使有文件链接也保持 `DRAFT`。
 - 该修复只影响解析；`manualDirty` / `completedAt != null` 的整条保护不变。
 
-## 四、文件
+## 四、D 第四轮 P3：草稿作用域收紧（同日晚）
+
+D 提出：`草稿` 在整页文本匹配且排在文件链接前，若已提交页的帮助文案/导航出现「草稿」，会误判 `DRAFT` → 漏自动完成。按 D 的约束只缩范围、不换序：
+
+- `草稿` 只在提交控件区块（`#userfiles`、`class~=submissionstatus`）内判定；
+- 判定顺序不变：未提交 → 草稿 → 文件链接 → 已提交；
+- 新增构造用例：正文含「草稿」但提交区有文件 → `SUBMITTED`；
+- 真机回归（22:00 同步）：`TASKS inserted=0, updated=0, protected=10`，报告一保持已完成（version 4）、309125 仍 `NOT_SUBMITTED`，无回归。
+
+## 五、文件
 
 | 文件 | 内容 |
 |---|---|
