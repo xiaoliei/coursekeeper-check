@@ -206,14 +206,15 @@ class MyStuTaskParser : SchoolPageParser {
      * `pluginfile.php/.../mod_assignment/submission/...` 链接），旧逻辑会判 null → 任务一直显示逾期。
      * 现在把「提交区存在提交文件链接」也判为 `SUBMITTED`。
      *
-     * 2026-12-03 再补（D 第四轮 P3）：`草稿` 只在**提交控件区块**（`#userfiles` / 提交状态区）里匹配，
-     * 不再整页匹配——避免已提交页面的帮助文案/导航里恰好出现「草稿」被误判为草稿而漏掉自动完成。
+     * 2026-12-03 再补（D 第四轮 P3）：`草稿` 不再整页匹配，只在**提交控件区块**
+     * （`#userfiles` / 提交状态区）里匹配——避免已提交页面的帮助文案恰好出现「草稿」被误判。
      * 判定顺序不变（未提交 → 草稿 → 文件链接 → 已提交）。
      *
      * 2026-12-04 补（D 真实草稿页复现 P1，样例 `309125`）：真实草稿页的「草稿」只在
      * `<h3>提交草稿</h3>` 与导航树 `p.tree_item` 里，`#userfiles` 中是
      * `mod_assignment/submission/` 文件链接——只按提交控件区块判定会落到文件链接判据、
-     * 误判 `SUBMITTED`（导致误自动完成）。因此草稿范围补上这两类节点（见 [draftScopeText]），
+     * 误判 `SUBMITTED`（导致误自动完成）。因此草稿范围补上 `<h3>` 与导航树，但**只认静态标签
+     * 「提交草稿」**：导航树同时列周次/活动名，裸「草稿」会误伤已提交页（见 [DRAFT_LABEL]）；
      * 判序仍不变。
      */
     override fun parseTaskDetail(html: String): TaskDetail? {
@@ -221,11 +222,12 @@ class MyStuTaskParser : SchoolPageParser {
         val text = plainText(html)
         val due = DUE_CELL.find(html)?.groupValues?.get(1)?.let { DueDates.parse(plainText(it)) }
             ?: DueDates.parse(text)
-        val draftScope = draftScopeText(html)
+        val submissionText = submissionAreaText(html)
+        val hasDraftLabel = hasDraftLabel(html)
         val status = when {
             "没有提交任何文件" in text || "未提交" in text || "没有作业" in text -> "NOT_SUBMITTED"
-            // 草稿优先于文件链接：草稿箱也可能有文件，不能当已提交；判定范围见 draftScopeText。
-            "草稿" in draftScope -> "DRAFT"
+            // 草稿优先于文件链接：提交控件区块按「草稿」宽匹配；h3/导航树只认静态标签「提交草稿」。
+            "草稿" in submissionText || hasDraftLabel -> "DRAFT"
             // 老模块提交后只有文件列表、没有「已提交」字样（D 的“报告一”样例）。
             SUBMISSION_FILE.containsMatchIn(html) -> "SUBMITTED"
             "已提交" in text -> "SUBMITTED"
@@ -234,18 +236,21 @@ class MyStuTaskParser : SchoolPageParser {
         return TaskDetail(dueAt = due, schoolSubmission = status)
     }
 
-    /**
-     * 草稿判定的文本范围：提交控件区块（`#userfiles`、提交状态表/块）
-     * + 详情页 `<h3>` 标题 + 导航树 `p.tree_item`（2026-12-04 补导航树）。
-     *
-     * 真实草稿页（D 账号样例）只有 `<h3>提交草稿</h3>` 与导航树「提交草稿」暴露草稿状态，
-     * 而其 `#userfiles` 里是 `mod_assignment/submission/` 文件链接（会被文件链接判据误判已提交）。
-     * 正文 `<p>` 的帮助文案**不在**此范围——第四轮 P3 用例要求正文出现「草稿」不影响已提交判定。
-     */
-    private fun draftScopeText(html: String): String =
-        DRAFT_SCOPE.flatMap { pattern -> pattern.findAll(html).map { it.value } }
+    /** 提交控件区块的纯文本：`#userfiles` 与提交状态表/块；「草稿」在这里仍按宽匹配。 */
+    private fun submissionAreaText(html: String): String =
+        SUBMISSION_AREA.flatMap { pattern -> pattern.findAll(html).map { it.value } }
             .joinToString(" ")
             .let(::plainText)
+
+    /**
+     * h3 / 导航树里是否有**逐节点精确等于**「提交草稿」的静态标签。
+     * 导航树会列周次、活动名与已提交文件名，用裸「草稿」或包含匹配会被
+     * 「开题报告草稿」「提交草稿说明」之类误伤，故这里只认精确标签。
+     */
+    private fun hasDraftLabel(html: String): Boolean =
+        DRAFT_LABEL.any { pattern ->
+            pattern.findAll(html).any { plainText(it.value) == "提交草稿" }
+        }
 
     /** 课程页骨架：`course-content` 区块容器或 course-view 页面 id。 */
     private fun looksLikeCoursePage(html: String): Boolean =
@@ -454,17 +459,20 @@ class MyStuTaskParser : SchoolPageParser {
         )
         /** 提交区里的已提交文件链接（老 `assignment` 与新 `assign` 两套路径）。 */
         val SUBMISSION_FILE = Regex("""pluginfile\.php/[^"']*/mod_assign(?:ment)?/submission/""")
-        /**
-         * 草稿判定范围：提交控件区块（`#userfiles`、提交状态表/块）+ 详情页 `<h3>` + 导航树 `p.tree_item`。
-         * `#userfiles` 的正则是懒惰匹配、遇到第一个 `</div>` 就停；真实草稿页 `#userfiles` 是深层嵌套
-         * 文件树，取不全，所以 `h3` / `p.tree_item` 必须用各自独立的正则，不能依赖它。
-         */
-        val DRAFT_SCOPE = listOf(
+        /** 提交控件区块：`#userfiles` 与提交状态表/块；「草稿」在这里仍按宽匹配。 */
+        val SUBMISSION_AREA = listOf(
             Regex("""<div[^>]*id="userfiles"[^>]*>.*?</div>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)),
             Regex(
                 """<(?:table|div)[^>]*class="[^"]*submissionstatus[^"]*"[^>]*>.*?</(?:table|div)>""",
                 setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
             ),
+        )
+        /**
+         * h3 / 导航树的草稿静态标签：只认「提交草稿」，不认任意「草稿」。
+         * 导航树会列周次/活动名（如「开题报告草稿」），宽匹配会把已提交页误判 DRAFT；
+         * `#userfiles` 的懒惰匹配受嵌套限制，所以这两类节点用独立正则。
+         */
+        val DRAFT_LABEL = listOf(
             Regex("""<h3[^>]*>(.*?)</h3>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)),
             Regex(
                 """<p[^>]*class="[^"]*tree_item[^"]*"[^>]*>(.*?)</p>""",

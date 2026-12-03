@@ -138,8 +138,8 @@ class MyStuTaskDetailParserTest {
     }
 
     /**
-     * D 2026-12-03 第四轮 P3：已提交页面的帮助文案/导航里可能恰好出现「草稿」。
-     * 「草稿」只在提交控件区块里判定，正文里的草稿字样不能把已提交作业判成草稿。
+     * D 2026-12-03 第四轮 P3：已提交页面的帮助文案里可能恰好出现「草稿」。
+     * 正文 `<p>` 不参与判定；h3/导航树只认静态标签「提交草稿」，裸「草稿」不算。
      */
     @Test
     fun draftWordInBodyHelpTextDoesNotOverrideSubmittedFile() {
@@ -150,6 +150,38 @@ class MyStuTaskDetailParserTest {
               </table></div>
               <p>提示：已提交的作业不能保存为草稿。</p>
               <div id="userfiles" class="box generalbox"><a href="https://my.stu.edu.cn/courses/campus/pluginfile.php/1/mod_assignment/submission/3/report.docx">report.docx</a></div>
+            </div></body></html>
+        """.trimIndent()
+
+        assertEquals("SUBMITTED", parser.parseTaskDetail(html)?.schoolSubmission)
+    }
+
+    /** P2 守卫（双路质检 2026-12-04）：h3 里的「实验报告草稿要求」不是静态标签「提交草稿」。 */
+    @Test
+    fun draftWordInHeadingIsNotDraftLabel() {
+        val html = """
+            <html><body id="page-mod-assignment-view"><div role="main">
+              <div id="dates" class="box generalbox"><table>
+                <tr><td class="c0">截止时间:</td> <td class="c1">2026年12月10日 星期四 15:45</td></tr>
+              </table></div>
+              <h3>实验报告草稿要求</h3>
+              <div id="userfiles" class="box generalbox"><a href="https://my.stu.edu.cn/courses/campus/pluginfile.php/0/mod_assignment/submission/0/report.docx">report.docx</a></div>
+            </div></body></html>
+        """.trimIndent()
+
+        assertEquals("SUBMITTED", parser.parseTaskDetail(html)?.schoolSubmission)
+    }
+
+    /** P2 守卫（双路质检 2026-12-04）：导航树的同周活动名「开题报告草稿」不是草稿状态。 */
+    @Test
+    fun draftWordInTreeItemActivityIsNotDraftLabel() {
+        val html = """
+            <html><body id="page-mod-assignment-view"><div role="main">
+              <div id="dates" class="box generalbox"><table>
+                <tr><td class="c0">截止时间:</td> <td class="c1">2026年12月10日 星期四 15:45</td></tr>
+              </table></div>
+              <div id="userfiles" class="box generalbox"><a href="https://my.stu.edu.cn/courses/campus/pluginfile.php/0/mod_assignment/submission/0/report.docx">report.docx</a></div>
+              <p class="tree_item leaf"><span>开题报告草稿</span></p>
             </div></body></html>
         """.trimIndent()
 
