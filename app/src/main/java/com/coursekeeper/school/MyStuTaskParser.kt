@@ -156,13 +156,16 @@ class MyStuTaskParser : SchoolPageParser {
     override fun parseCoursePage(html: String, courseId: String, courseName: String?): TaskParse {
         val tasks = mutableListOf<ImportedTask>()
         val seen = LinkedHashSet<String>()
+        val detailUrls = LinkedHashMap<String, String>()
         for (match in ACTIVITY_LINK.findAll(html)) {
-            val externalId = match.groupValues[1].takeIf { it.isNotBlank() } ?: continue
+            val detailUrl = match.groupValues[1]
+            val externalId = match.groupValues[2].takeIf { it.isNotBlank() } ?: continue
             // 活动标题里常带 `accesshide` 的模块标签（如“作业 (2.2)”），先剥掉再取文本。
-            val text = plainText(match.groupValues[2].replace(ACCESS_HIDE, " "))
+            val text = plainText(match.groupValues[3].replace(ACCESS_HIDE, " "))
             if (text.isBlank()) continue
             val title = cleanTitle(text).take(MAX_TITLE_LENGTH)
             if (title.isBlank() || !seen.add(externalId)) continue
+            detailUrls[externalId] = detailUrl
             tasks += ImportedTask(
                 externalId = externalId,
                 fields = TaskDraft(title = title, type = typeOf(title), dueAt = DueDates.parse(text)),
@@ -171,6 +174,8 @@ class MyStuTaskParser : SchoolPageParser {
                 sourceCourseName = courseName,
                 // 课程页不显示提交状态：留空，交给“未知就不自动完成”的既有口径。
                 schoolSubmission = null,
+                // 只是“发现”历史作业：不给已有任务覆盖截止/状态（合并层据此跳过更新）。
+                fieldsComplete = false,
             )
         }
         val recognized = tasks.isNotEmpty() || looksLikeCoursePage(html)
@@ -185,7 +190,26 @@ class MyStuTaskParser : SchoolPageParser {
             warnings = warnings,
             sourceCourseIds = setOfNotNull(courseId.takeIf { it.isNotBlank() }),
             structureRecognized = recognized,
+            detailUrls = detailUrls,
         )
+    }
+
+    /**
+     * 作业详情页：`开放时间 / 截止时间` 是一张两列小表（D 2026-12-03 样例），
+     * 提交区文字可判「没有提交任何文件 / 已提交 / 草稿」。只取这两项，页面没有就留 null。
+     */
+    override fun parseTaskDetail(html: String): TaskDetail? {
+        if (!DETAIL_PAGE_MARKERS.any { it.containsMatchIn(html) }) return null
+        val text = plainText(html)
+        val due = DUE_CELL.find(html)?.groupValues?.get(1)?.let { DueDates.parse(plainText(it)) }
+            ?: DueDates.parse(text)
+        val status = when {
+            "没有提交任何文件" in text || "未提交" in text || "没有作业" in text -> "NOT_SUBMITTED"
+            "已提交" in text -> "SUBMITTED"
+            "草稿" in text -> "DRAFT"
+            else -> null
+        }
+        return TaskDetail(dueAt = due, schoolSubmission = status)
     }
 
     /** 课程页骨架：`course-content` 区块容器或 course-view 页面 id。 */
@@ -352,9 +376,12 @@ class MyStuTaskParser : SchoolPageParser {
 
         // ---- 课程页活动列表（兜底路径，C 2026-12-03）----
 
-        /** 课程页活动链接：第 1 组是作业实例 ID，第 2 组是链接内 HTML（标题在 `span.instancename` 里）。 */
+        /**
+         * 课程页活动链接：第 1 组是详情页地址、第 2 组是作业实例 ID、第 3 组是链接内 HTML
+         * （标题在 `span.instancename` 里）。
+         */
         val ACTIVITY_LINK = Regex(
-            """<a[^>]*href=["'][^"']*mod/assign(?:ment)?/view\.php\?id=(\d+)["'][^>]*>(.*?)</a>""",
+            """<a[^>]*href=["']([^"']*mod/assign(?:ment)?/view\.php\?id=(\d+))["'][^>]*>(.*?)</a>""",
             RegexOption.DOT_MATCHES_ALL,
         )
         /** 活动标题里的模块标签（`作业 (2.2)` 等），不是标题的一部分。 */
@@ -363,6 +390,20 @@ class MyStuTaskParser : SchoolPageParser {
         val COURSE_PAGE_MARKERS = listOf(
             Regex("""class="course-content""""),
             Regex("""id="page-course-view"""),
+        )
+
+        // ---- 作业详情页（补全到期与提交状态，C 2026-12-03）----
+
+        /** 详情页「截止时间」标签格：`<td class="c0">截止时间:</td><td class="c1">2026年11月15日 星期日 23:59</td>`。 */
+        val DUE_CELL = Regex(
+            """截止时间[:：]?\s*</td>\s*<td[^>]*>(.*?)</td>""",
+            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
+        )
+        /** 详情页骨架：提交区 / 时间表 / 提交记录任一存在。 */
+        val DETAIL_PAGE_MARKERS = listOf(
+            Regex("""id="userfiles""""),
+            Regex("""截止时间"""),
+            Regex("""提交的作业"""),
         )
     }
 }

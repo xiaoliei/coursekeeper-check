@@ -165,16 +165,30 @@ class WebViewSchoolAdapterBackfillTest {
     /**
      * 课程页兜底（C 2026-12-03，D 真机证据）：新模块索引页 0 条时，老模块作业在课程页区块里，
      * 而 `mod/assignment/index.php` 在部分课程上报 Moodle 源码错误。
+     * 课程页只“发现”作业，缺到期/状态时再按详情页补全（每次同步限量）。
      */
     @Test
     fun coursePageIsFetchedWhenNewModuleIndexIsEmpty() = runTest {
         val requested = mutableListOf<String>()
+        val detail = """
+            <html><body id="page-mod-assignment-view"><div role="main">
+            <div class="box generalbox"><table>
+              <tr><td class="c0">开放时间:</td> <td class="c1">2026年11月4日 星期三 11:59</td></tr>
+              <tr><td class="c0">截止时间:</td> <td class="c1">2026年11月15日 星期日 23:59</td></tr>
+            </table></div>
+            <div id="userfiles" class="box generalbox nofiles">没有提交任何文件</div>
+            </div></body></html>
+        """.trimIndent()
         val adapter = adapterFor { url ->
             when {
                 url == SchoolCatalog.default.taskListUrl -> HttpReply(200, sparseHomepageFor("1001"), url)
                 "course/view.php" in url -> {
                     requested += url
                     HttpReply(200, fixture("mystu-course-page-activities.html"), url)
+                }
+                "mod/assign" in url && "view.php" in url -> {
+                    requested += url
+                    HttpReply(200, detail, url)
                 }
                 else -> {
                     requested += url
@@ -187,10 +201,15 @@ class WebViewSchoolAdapterBackfillTest {
 
         val legacy = result.records.filter { it.externalId == "810001" || it.externalId == "810002" }
         assertEquals("课程页里的老模块作业入库", 2, legacy.size)
-        assertTrue(legacy.any { it.fields.title == "提交-实验-01" })
+        val first = legacy.first { it.externalId == "810001" }
+        assertEquals("提交-实验-01", first.fields.title)
+        assertEquals("详情页补回的截止时间", java.time.LocalDateTime.of(2026, 11, 15, 23, 59), first.fields.dueAt)
+        assertEquals("NOT_SUBMITTED", first.schoolSubmission)
+        assertFalse("补全型来源：合并层只补已知字段，不清空已有值", first.fieldsComplete)
         assertTrue("兜底走课程页", requested.any { "course/view.php" in it })
         assertFalse("不再请求已损坏的老模块索引页", requested.any { "mod/assignment/index.php" in it })
-        assertEquals("同一门课：索引页 + 课程页各 1 请求", 2, requested.size)
+        assertEquals("索引页 1 + 课程页 1 + 详情页 3（三个活动）", 5, requested.size)
+        assertEquals("每个活动各 1 次详情页请求", 3, requested.count { "mod/assign" in it && "view.php?id=" in it })
     }
 
     @Test

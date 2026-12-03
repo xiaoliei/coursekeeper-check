@@ -44,6 +44,12 @@ data class ImportedTask(
     val sourceCourseId: String? = null,
     val sourceCourseName: String? = null,
     val schoolSubmission: String? = null,
+    /**
+     * 字段是否完整（C 2026-12-03）：`false` 表示这条只用于**发现**历史作业，页面本身不提供
+     * 到期日程与提交状态（如课程页活动列表）。合并层对已有任务**不拿它覆盖**，避免把之前
+     * 从首页/索引页拿到的截止时间与状态清空；它只用来插入从未见过的作业。
+     */
+    val fieldsComplete: Boolean = true,
 )
 
 data class MergeCounts(

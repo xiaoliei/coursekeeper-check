@@ -165,7 +165,7 @@ class WebViewSchoolAdapter(
                 System.nanoTime() <= deadline
             ) {
                 // 新模块索引页明确 0 条：老模块作业不在此页，改抓课程页区块（索引页在部分课程上报错）。
-                fetchCoursePage(coursePageTemplate, courseId, namesByCourse[courseId])
+                fetchCoursePage(school, coursePageTemplate, courseId, namesByCourse[courseId], deadline)
                     ?.let { found += it.tasks }
             }
             if (found.isEmpty()) {
@@ -187,8 +187,66 @@ class WebViewSchoolAdapter(
         fetchCoursePageLike(template, courseId) { body -> taskParser.parseTaskIndex(body, courseId, courseName) }
 
     /** 课程页兜底（C 2026-12-03）：老模块索引页报错时，作业仍在课程页区块里。 */
-    private suspend fun fetchCoursePage(template: String, courseId: String, courseName: String?): TaskParse? =
-        fetchCoursePageLike(template, courseId) { body -> taskParser.parseCoursePage(body, courseId, courseName) }
+    private suspend fun fetchCoursePage(
+        school: SchoolInfo,
+        template: String,
+        courseId: String,
+        courseName: String?,
+        deadline: Long,
+    ): TaskParse? {
+        val page = fetchCoursePageLike(template, courseId) { body ->
+            taskParser.parseCoursePage(body, courseId, courseName)
+        } ?: return null
+        return enrichFromDetail(school, page, deadline)
+    }
+
+    /**
+     * 课程页只能“发现”作业：没有到期日程与提交状态。对缺字段的活动按详情页补全
+     * （D 2026-12-03 样例：详情页有「开放时间/截止时间」表与提交区文字）。
+     *
+     * 预算：每次同步最多 [TASK_DETAIL_MAX_REQUESTS] 次详情请求，且不越过补抓总 deadline；
+     * 补不到的字段保持 null，任务仍以 `fieldsComplete=false` 上交（只用于发现，不覆盖已有字段）。
+     */
+    private suspend fun enrichFromDetail(school: SchoolInfo, page: TaskParse, deadline: Long): TaskParse {
+        if (page.detailUrls.isEmpty()) return page
+        var budget = TASK_DETAIL_MAX_REQUESTS
+        val enriched = page.tasks.map { task ->
+            val id = task.externalId
+            val url = id?.let { page.detailUrls[it] }
+            if (url == null || budget <= 0 || System.nanoTime() > deadline) return@map task
+            budget--
+            val detail = fetchTaskDetail(school, url) ?: return@map task
+            val dueAt = task.fields.dueAt ?: detail.dueAt
+            val status = task.schoolSubmission ?: detail.schoolSubmission
+            if (dueAt == null && status == null) task
+            else task.copy(
+                fields = task.fields.copy(dueAt = dueAt),
+                schoolSubmission = status,
+                // 仍是“补全型”来源：合并层只补已知字段，不用空值覆盖已有任务的截止/状态。
+                fieldsComplete = false,
+            )
+        }
+        return page.copy(tasks = enriched)
+    }
+
+    /** 单条作业详情页（`mod/assign|assignment/view.php?id=`）：只补到期与提交状态。 */
+    private suspend fun fetchTaskDetail(school: SchoolInfo, url: String): TaskDetail? = try {
+        // 只接受本校业务页面（MYSTU 与门户不是同一主机，按作业页所在主机校验）。
+        if (SchoolRule.hostOf(url) != SchoolRule.hostOf(school.taskListUrl ?: school.portalUrl)) {
+            null
+        } else {
+            val reply = withTimeoutOrNull(TASK_INDEX_REQUEST_TIMEOUT_MS) {
+                httpGet(url, cookieProvider(url), TASK_INDEX_CONNECT_TIMEOUT_MS, TASK_INDEX_READ_TIMEOUT_MS)
+            } ?: return null
+            dumpForDebug(url, reply.body)
+            if (reply.code !in 200..299 || SchoolRule.looksLikeLoginPage(reply.body)) null
+            else taskParser.parseTaskDetail(reply.body)
+        }
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (_: Exception) {
+        null
+    }
 
     /**
      * 每课一次请求的通用取页：`{id}` 替换、超时、登录页/非 2xx 视为失败（返回 null，跳过该课），
@@ -297,6 +355,8 @@ private const val TASK_SNAPSHOT_TIMEOUT_MS = 10_000L
 private const val TASK_INDEX_MAX_COURSES = 12
 private const val TASK_INDEX_MISS_TOLERANCE = 2
 private const val TASK_INDEX_BUDGET_MS = 6_000L
+// 课程页只“发现”作业；补全到期/状态的详情页请求单独限量，避免拖垮补抓预算。
+private const val TASK_DETAIL_MAX_REQUESTS = 4
 private const val TASK_INDEX_REQUEST_TIMEOUT_MS = 4_000L
 private const val TASK_INDEX_CONNECT_TIMEOUT_MS = 3_000
 private const val TASK_INDEX_READ_TIMEOUT_MS = 4_000

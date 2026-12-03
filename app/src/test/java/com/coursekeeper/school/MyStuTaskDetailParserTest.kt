@@ -1,0 +1,105 @@
+package com.coursekeeper.school
+
+import com.coursekeeper.data.sync.ImportedTask
+import com.coursekeeper.data.sync.ModuleResult
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDateTime
+
+/**
+ * 作业详情页补全（成员 C，2026-12-03）。
+ *
+ * 课程页只能“发现”作业；到期时间与提交状态在详情页（`mod/assign|assignment/view.php?id=`）。
+ * 真实页（D 2026-12-03 样例）有「开放时间 / 截止时间」两列小表与提交区文字。
+ */
+class MyStuTaskDetailParserTest {
+
+    private val parser = MyStuTaskParser()
+
+    private fun detailPage(due: String, submitted: Boolean = false): String = """
+        <html><body id="page-mod-assignment-view">
+        <div role="main"><h2>提交-实验-01</h2>
+          <div class="box generalbox"><table>
+            <tr><td class="c0">开放时间:</td> <td class="c1">2026年11月4日 星期三 11:59</td></tr>
+            <tr><td class="c0">截止时间:</td> <td class="c1">$due</td></tr>
+          </table></div>
+          <h3>提交的作业</h3>
+          <div id="userfiles" class="box generalbox nofiles">${if (submitted) "已提交" else "没有提交任何文件"}</div>
+        </div></body></html>
+    """.trimIndent()
+
+    @Test
+    fun detailPageGivesDueTimeAndSubmissionState() {
+        val detail = parser.parseTaskDetail(detailPage("2026年11月15日 星期日 23:59"))
+
+        assertEquals(LocalDateTime.of(2026, 11, 15, 23, 59), detail?.dueAt)
+        assertEquals("没有提交任何文件 = 未提交", "NOT_SUBMITTED", detail?.schoolSubmission)
+    }
+
+    @Test
+    fun submittedDetailPageMapsToSubmitted() {
+        val detail = parser.parseTaskDetail(detailPage("2026年11月15日 星期日 23:59", submitted = true))
+
+        assertEquals("SUBMITTED", detail?.schoolSubmission)
+    }
+
+    @Test
+    fun unknownPageIsNotTreatedAsDetail() {
+        assertNull(parser.parseTaskDetail("<html><body><p>页面结构变化</p></body></html>"))
+    }
+
+    /** 适配器：课程页发现的作业缺到期/状态时，按详情页补全，并把结果用于创建/更新。 */
+    @Test
+    fun adapterEnrichesCoursePageTaskFromDetailPage() = runTest {
+        val requested = mutableListOf<String>()
+        val adapter = WebViewSchoolAdapter(
+            schoolProvider = { SchoolCatalog.default },
+            courseParser = SchoolCatalog.courseParser,
+            taskParser = SchoolCatalog.taskParser,
+            cookieProvider = { "session=1" },
+            knownSourceCourses = { emptySet() },
+            httpGet = { url, _, _, _ ->
+                requested += url
+                when {
+                    url == SchoolCatalog.default.taskListUrl -> HttpReply(200, sparseHomepage(), url)
+                    "course/view.php" in url -> HttpReply(200, coursePage(), url)
+                    "view.php?id=810001" in url -> HttpReply(200, detailPage("2026年11月15日 星期日 23:59"), url)
+                    else -> HttpReply(200, "<html><body><p>该课程中没有作业</p></body></html>", url)
+                }
+            },
+        )
+
+        val result = adapter.fetchTasks() as ModuleResult.Success<ImportedTask>
+
+        val task = result.records.single { it.externalId == "810001" }
+        assertEquals("详情页补回的截止时间", LocalDateTime.of(2026, 11, 15, 23, 59), task.fields.dueAt)
+        assertEquals("NOT_SUBMITTED", task.schoolSubmission)
+        assertFalse("补全型来源仍不覆盖已有任务的未知字段", task.fieldsComplete)
+        assertTrue(requested.any { "view.php?id=810001" in it })
+    }
+
+    private fun sparseHomepage(): String = """
+        <div id="course-1001" class="box coursebox">
+          <h2><a href="course/view.php?id=1001">[2026秋] 应用密码学 方若宇</a></h2>
+        </div>
+    """.trimIndent()
+
+    private fun coursePage(): String = """
+        <html><body id="page-course-view-topics">
+        <div class="course-content"><ul class="weeks"><li id="section-1" class="section main clearfix">
+        <div class="content"><ul class="section img-text">
+          <li class="activity assignment modtype_assignment" id="module-810001">
+            <div class="activityinstance">
+              <a href="https://my.stu.edu.cn/courses/campus/mod/assignment/view.php?id=810001">
+                <span class="instancename">提交-实验-01<span class="accesshide"> 作业 (2.2)</span></span>
+              </a>
+            </div>
+          </li>
+        </ul></div></li></ul></div>
+        </body></html>
+    """.trimIndent()
+}

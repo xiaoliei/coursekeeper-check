@@ -100,8 +100,55 @@ class TaskSubmissionSyncTest : DataTestBase() {
         assertEquals(repository.snapshot().courses.single().id, repository.getTask(linked.id)!!.courseId)
     }
 
-    @Test fun sameCourseNameInTwoSyncedCoursesIsAmbiguousAndStaysUnlinked() = runTest {
-        val adapter = FakeAdapter().apply {
+    /**
+     * 课程页兜底（C 2026-12-03 真机回归）：课程页只能“发现”作业，不提供到期日程与提交状态。
+     * 这类 `fieldsComplete=false` 的来源**不得**覆盖已有任务的截止时间与状态，否则补抓一次反而丢数据
+     * （真机：软件工程实验报告4及实验报告5 的 due/status 被清空）；它仍应能插入从未见过的作业。
+     */
+    @Test fun partialCoursePageTaskNeverOverwritesExistingFieldsButStillInsertsNewOnes() = runTest {
+        val full = ImportedTask(
+            "assignment",
+            TaskDraft("软件工程实验报告4及实验报告5", TaskType.HOMEWORK, LocalDateTime.of(2026, 12, 10, 15, 45)),
+            sourceCourseId = "course-1001",
+            schoolSubmission = "NOT_SUBMITTED",
+        )
+        val partial = ImportedTask(
+            "assignment",
+            TaskDraft("课程页里的另一个标题", TaskType.HOMEWORK),
+            sourceCourseId = "course-1001",
+            schoolSubmission = null,
+            fieldsComplete = false,
+        )
+        val adapter = FakeAdapter().apply { taskResult = ModuleResult.Success(listOf(full)) }
+        val sync = coordinator(adapter)
+        sync.synchronize()
+        val before = repository.snapshot().tasks.single()
+        assertEquals(LocalDateTime.of(2026, 12, 10, 15, 45), before.dueAt)
+
+        adapter.taskResult = ModuleResult.Success(listOf(partial))
+        sync.synchronize(true)
+        val after = repository.getTask(before.id)!!
+        assertEquals("已有任务不被空字段覆盖", before, after)
+        assertEquals(LocalDateTime.of(2026, 12, 10, 15, 45), after.dueAt)
+        assertEquals("NOT_SUBMITTED", after.schoolSubmission)
+        assertEquals(1L, after.version)
+
+        // 详情页只补到其中一项时：只补这一项，另一项保持原值（不清空）。
+        val dueOnly = partial.copy(externalId = "assignment", fields = TaskDraft("课程页标题", TaskType.HOMEWORK, LocalDateTime.of(2026, 12, 11, 9, 0)))
+        adapter.taskResult = ModuleResult.Success(listOf(dueOnly))
+        sync.synchronize(true)
+        val filled = repository.getTask(before.id)!!
+        assertEquals(LocalDateTime.of(2026, 12, 11, 9, 0), filled.dueAt)
+        assertEquals("状态保持原值，不被空值清掉", "NOT_SUBMITTED", filled.schoolSubmission)
+        assertEquals(2L, filled.version)
+
+        adapter.taskResult = ModuleResult.Success(listOf(partial.copy(externalId = "assignment-new")))
+        sync.synchronize(true)
+        val inserted = repository.snapshot().tasks.single { it.externalId == "assignment-new" }
+        assertEquals("课程页仍能补回从没见过的历史作业", "课程页里的另一个标题", inserted.title)
+    }
+
+    @Test fun sameCourseNameInTwoSyncedCoursesIsAmbiguousAndStaysUnlinked() = runTest {        val adapter = FakeAdapter().apply {
             courseResult = ModuleResult.Success(listOf(
                 ImportedCourse("course-1001", CourseDraft("数据库")),
                 ImportedCourse("course-2001", CourseDraft("数据库")),

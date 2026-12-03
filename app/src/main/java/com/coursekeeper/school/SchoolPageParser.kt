@@ -58,7 +58,21 @@ interface SchoolPageParser {
      */
     fun parseCoursePage(html: String, courseId: String, courseName: String?): TaskParse =
         TaskParse(emptyList(), 0, listOf("解析器不支持课程页活动列表"), emptySet())
+
+    /**
+     * 解析单条作业详情页（`mod/assign|assignment/view.php?id=`，C 2026-12-03）。
+     *
+     * 课程页只能“发现”作业，不提供到期日程与提交状态；需要这两个字段时，按活动详情页的
+     * 「开放时间 / 截止时间」标签表与提交区文字补全。默认实现表示不支持（返回 null）。
+     */
+    fun parseTaskDetail(html: String): TaskDetail? = null
 }
+
+/** 作业详情页能提供的结构化字段；页面没有的字段保持 null（不猜）。 */
+data class TaskDetail(
+    val dueAt: java.time.LocalDateTime?,
+    val schoolSubmission: String?,
+)
 
 data class ScheduleParse(
     val courses: List<ImportedCourse>,
@@ -85,6 +99,11 @@ data class TaskParse(
      * 把有作业的课挤出了补抓队列）。首页解析不使用该标志，保持默认 false。
      */
     val structureRecognized: Boolean = false,
+    /**
+     * 活动详情页地址（`id → url`），只给适配器按需补全字段用，**不进入合并层、不落库**。
+     * 课程页解析时填充；索引/首页解析通常为空。
+     */
+    val detailUrls: Map<String, String> = emptyMap(),
 )
 
 /**

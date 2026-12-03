@@ -89,6 +89,18 @@ internal suspend fun CourseKeeperRepository.mergeTasks(
             counts = counts.copy(protectedCount = counts.protectedCount + 1)
             continue
         }
+        // 只用于“发现/补全”的来源（`fieldsComplete=false`，如课程页活动列表及其详情页）：
+        // 已有任务只**补**它知道的到期时间/提交状态，绝不拿页面没显示的字段去清空已入库的值
+        // （2026-12-03 真机：软件工程实验报告4及实验报告5 的截止与状态就是这样被清掉的）。
+        if (old != null && !item.fieldsComplete) {
+            val dueAt = item.fields.dueAt ?: old.dueAt
+            val status = item.schoolSubmission ?: old.schoolSubmission
+            if (dueAt != old.dueAt || status != old.schoolSubmission) {
+                dao.updateTask(old.copy(dueAt = dueAt, schoolSubmission = status, version = nextVersion(old.version)))
+                counts = counts.copy(updated = counts.updated + 1)
+            }
+            continue
+        }
         checkData(old?.version == before?.version, DataError.VERSION_CONFLICT)
         // C supplies external associations, never a guessed local courseId.
         // CBE-01（2026-11-25）：显式编号优先；没有显式编号时按 C 的课程名规则尝试唯一映射。
