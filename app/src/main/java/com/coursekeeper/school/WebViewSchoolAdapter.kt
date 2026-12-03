@@ -103,11 +103,14 @@ class WebViewSchoolAdapter(
     private suspend fun verifyFeedSubmitted(school: SchoolInfo, page: TaskParse): TaskParse {
         if (page.tasks.none { it.schoolSubmission == "SUBMITTED" }) return page
         val budget = DetailRequestBudget(TASK_FEED_VERIFY_MAX_REQUESTS)
+        // 整体时间预算：8 次各自 4s 上限最坏 32s，会顶到同步模块的 30s 超时；
+        // 超时后未核验的任务记 UNKNOWN（不自动完成），保证本轮同步本身能正常结束。
+        val deadline = System.nanoTime() + TASK_FEED_VERIFY_BUDGET_MS * 1_000_000
         var unverified = 0
         val tasks = page.tasks.map { task ->
             if (task.schoolSubmission != "SUBMITTED") return@map task
             val url = task.externalId?.let { page.detailUrls[it] }
-            if (url == null || !budget.take()) {
+            if (url == null || System.nanoTime() > deadline || !budget.take()) {
                 unverified++
                 return@map task.copy(schoolSubmission = "UNKNOWN")
             }
@@ -418,6 +421,8 @@ private const val TASK_DETAIL_MAX_REQUESTS_PER_SYNC = 12
 private const val TASK_DETAIL_MAX_REQUESTS_PER_COURSE = 4
 // feed「已提交」的详情核验另设独立预算（D 2026-12-04 P1）：不吃课程页/补抓的名额。
 private const val TASK_FEED_VERIFY_MAX_REQUESTS = 8
+// 核验的整体时间预算：最坏 8×4s 会顶到 30s 模块超时，6s 后未核验的记 UNKNOWN。
+private const val TASK_FEED_VERIFY_BUDGET_MS = 6_000L
 private const val TASK_INDEX_REQUEST_TIMEOUT_MS = 4_000L
 private const val TASK_INDEX_CONNECT_TIMEOUT_MS = 3_000
 private const val TASK_INDEX_READ_TIMEOUT_MS = 4_000
