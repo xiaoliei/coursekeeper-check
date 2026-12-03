@@ -20,7 +20,9 @@ class TaskContractTest {
         dueAt: LocalDateTime? = null,
         completedAt: LocalDateTime? = null,
         courseId: String? = null,
-    ) = TaskRecord(id = id, title = title, type = type, dueAt = dueAt, completedAt = completedAt, courseId = courseId)
+        sourceCourseName: String? = null,
+    ) = TaskRecord(id = id, title = title, type = type, dueAt = dueAt, completedAt = completedAt,
+        courseId = courseId, sourceCourseName = sourceCourseName)
 
     @Test
     fun `status derives from completedAt then dueAt`() {
@@ -78,6 +80,22 @@ class TaskContractTest {
         assertEquals("数据库原理", task("a", courseId = "c1").courseLabel(courses))
         // 课程删除后任务保留 courseId，界面标注"课程已删除"（v1.0 六-B）
         assertEquals("课程已删除", task("a", courseId = "gone").courseLabel(courses))
+    }
+
+    @Test
+    fun `course label falls back to school course name when no local course matches`() {
+        val courses = listOf(CourseRecord(id = "c1", title = "数据库原理"))
+        // MYSTU 独有课：教务课表没有同名课，courseId 为空，但任务带着来源课程名。
+        val advanced = task("a", sourceCourseName = "[2026秋] 高级算法原理实践 廖海泳/陈银冬")
+        assertEquals("高级算法原理实践", advanced.courseLabel(courses))
+        assertEquals("应用密码学",
+            task("b", sourceCourseName = "[2026秋] 应用密码学 方若宇").courseLabel(courses))
+        // 本地关联优先于来源课程名（即使来源名不同）。
+        assertEquals("数据库原理",
+            task("c", courseId = "c1", sourceCourseName = "[2026秋] 高级算法原理实践").courseLabel(courses))
+        // 既无关联也无来源名：保持原样。
+        assertEquals("未关联课程", task("d").courseLabel(courses))
+        assertEquals("未关联课程", task("e", sourceCourseName = "   ").courseLabel(courses))
     }
 
     @Test

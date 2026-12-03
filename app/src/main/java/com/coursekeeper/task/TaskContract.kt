@@ -3,6 +3,7 @@ package com.coursekeeper.task
 import com.coursekeeper.data.model.CourseRecord
 import com.coursekeeper.data.model.TaskRecord
 import com.coursekeeper.data.model.TaskType
+import com.coursekeeper.data.sync.CourseLinker
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -64,10 +65,18 @@ fun TaskRecord.dueLabel(now: LocalDateTime): String {
     return if (completedAt == null && due.isBefore(now)) "已逾期 · $text" else text
 }
 
-/** 课程已删时保留关联并标注，不级联删除任务（v1.0 六-B）。 */
+/**
+ * 课程已删时保留关联并标注，不级联删除任务（v1.0 六-B）。
+ *
+ * 没有本地关联时优先用学校来源课程名：MYSTU 独有的课（如高级算法原理实践）在教务课表里
+ * 没有同名课程，`courseId` 无法建立，但任务本身带着 `sourceCourseName`。此前这类任务
+ * 一律显示“未关联课程”，用户看不出是哪个课的作业（2026-12-03 反馈）。
+ * 这里只改展示，不写 `courseId`；统计与筛选口径不变。
+ */
 fun TaskRecord.courseLabel(courses: List<CourseRecord>): String {
-    val id = courseId ?: return "未关联课程"
-    return courses.firstOrNull { it.id == id }?.title ?: "课程已删除"
+    courseId?.let { id -> return courses.firstOrNull { it.id == id }?.title ?: "课程已删除" }
+    val schoolName = sourceCourseName?.let { CourseLinker.nameCandidates(it).lastOrNull() }
+    return schoolName?.takeIf { it.isNotBlank() } ?: "未关联课程"
 }
 
 fun TaskRecord.toView(courses: List<CourseRecord>, now: LocalDateTime): TaskView =
