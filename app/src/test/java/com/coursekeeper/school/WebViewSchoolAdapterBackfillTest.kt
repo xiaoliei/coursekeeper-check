@@ -163,18 +163,18 @@ class WebViewSchoolAdapterBackfillTest {
     }
 
     /**
-     * 应用密码学实例：新模块索引页 0 条，但老 `mod/assignment` 模块里仍有作业。
-     * 新模块页明确 0 条时再试老模块索引路径，补回历史作业。
+     * 课程页兜底（C 2026-12-03，D 真机证据）：新模块索引页 0 条时，老模块作业在课程页区块里，
+     * 而 `mod/assignment/index.php` 在部分课程上报 Moodle 源码错误。
      */
     @Test
-    fun legacyAssignmentIndexIsTriedOnlyWhenNewModulePageIsEmpty() = runTest {
+    fun coursePageIsFetchedWhenNewModuleIndexIsEmpty() = runTest {
         val requested = mutableListOf<String>()
         val adapter = adapterFor { url ->
             when {
                 url == SchoolCatalog.default.taskListUrl -> HttpReply(200, sparseHomepageFor("1001"), url)
-                "mod/assignment/index.php" in url -> {
+                "course/view.php" in url -> {
                     requested += url
-                    HttpReply(200, indexPage("810001", "老模块历史作业"), url)
+                    HttpReply(200, fixture("mystu-course-page-activities.html"), url)
                 }
                 else -> {
                     requested += url
@@ -185,14 +185,16 @@ class WebViewSchoolAdapterBackfillTest {
 
         val result = adapter.fetchTasks() as ModuleResult.Success<ImportedTask>
 
-        val legacy = result.records.single { it.externalId == "810001" }
-        assertEquals("老模块索引页的作业入库", "老模块历史作业", legacy.fields.title)
-        assertTrue("老路径为 mod/assignment/index.php", requested.any { "mod/assignment/index.php" in it })
-        assertEquals("同一门课：新模块 + 老模块各 1 请求", 2, requested.size)
+        val legacy = result.records.filter { it.externalId == "810001" || it.externalId == "810002" }
+        assertEquals("课程页里的老模块作业入库", 2, legacy.size)
+        assertTrue(legacy.any { it.fields.title == "提交-实验-01" })
+        assertTrue("兜底走课程页", requested.any { "course/view.php" in it })
+        assertFalse("不再请求已损坏的老模块索引页", requested.any { "mod/assignment/index.php" in it })
+        assertEquals("同一门课：索引页 + 课程页各 1 请求", 2, requested.size)
     }
 
     @Test
-    fun legacyAssignmentIndexIsSkippedWhenNewModulePageAlreadyHasTasks() = runTest {
+    fun coursePageIsSkippedWhenNewModuleIndexAlreadyHasTasks() = runTest {
         val requested = mutableListOf<String>()
         val adapter = adapterFor { url ->
             when {
@@ -207,8 +209,8 @@ class WebViewSchoolAdapterBackfillTest {
         val result = adapter.fetchTasks() as ModuleResult.Success<ImportedTask>
 
         assertTrue(result.records.any { it.externalId == "820001" })
-        assertEquals("新模块页有作业时不再多打一次老路径", 1, requested.size)
-        assertFalse(requested.any { "mod/assignment/index.php" in it })
+        assertEquals("新模块页有作业时不再多打一次课程页", 1, requested.size)
+        assertFalse(requested.any { "course/view.php" in it })
     }
 
     @Test

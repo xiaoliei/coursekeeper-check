@@ -45,6 +45,19 @@ interface SchoolPageParser {
      */
     fun parseTaskIndex(html: String, courseId: String, courseName: String?): TaskParse =
         TaskParse(emptyList(), 0, listOf("解析器不支持作业索引页"), emptySet())
+
+    /**
+     * 解析单门课的**课程页**活动列表（如 Moodle `course/view.php?id=<课程ID>`，C 2026-12-03）。
+     *
+     * 用途是兜底：本校老模块 `mod/assignment` 的索引页在部分课程上报 Moodle 源码错误
+     * （`get_all_sections() is removed`，D 2026-12-03 真机），但同样的作业在课程页区块里
+     * 正常列出。因此新模块索引页 0 条时改抓课程页，按活动链接取作业。
+     *
+     * 与索引页的差别要如实反映：课程页只在标题里带截止时间（老师手写，格式可能不一），
+     * 也**不提供提交状态** → 状态留空，不拿“未知”当“未提交”。默认实现表示不支持。
+     */
+    fun parseCoursePage(html: String, courseId: String, courseName: String?): TaskParse =
+        TaskParse(emptyList(), 0, listOf("解析器不支持课程页活动列表"), emptySet())
 }
 
 data class ScheduleParse(

@@ -132,14 +132,14 @@ class WebViewSchoolAdapter(
      * - 单课失败只跳过该课；**只有“页面结构认不出”才计入连续失败**，正常 0 行空页
      *   （真实页原文“该课程中没有作业”）不计入，否则两门没作业的课就能把有作业的课挤出队列
      *   （D 2026-11-29 真机：2 个请求后停止、0 导入）；
-     * - 新模块索引页 0 条且预算尚余时，再试老模块路径 [SchoolInfo.taskIndexFallbackUrlTemplate]
-     *   （`mod/assignment/index.php`）：应用密码学实有作业但新模块页显示 0 条，老模块作业不在
-     *   新模块索引里；
+     * - 新模块索引页 0 条且预算尚余时，再抓**课程页**（[SchoolInfo.coursePageUrlTemplate]）兜底：
+     *   老模块作业的索引页在部分课程上报 Moodle 源码错误（`get_all_sections() is removed`，
+     *   D 2026-12-03 真机），但同样的作业在课程页区块里正常列出（C 2026-12-03 改为课程页兜底）；
      * - 合并顺序首页优先，同一作业 ID 不会被索引页覆盖，重复同步结果稳定。
      */
     private suspend fun backfillTaskIndex(school: SchoolInfo, homepage: TaskParse): TaskParse {
         val template = school.taskIndexUrlTemplate ?: return homepage
-        val fallbackTemplate = school.taskIndexFallbackUrlTemplate
+        val coursePageTemplate = school.coursePageUrlTemplate
         val known = runCatching { knownSourceCourses(school.id) }.getOrDefault(emptySet())
         val namesByCourse = homepage.tasks.mapNotNull { task ->
             val id = task.sourceCourseId
@@ -161,11 +161,11 @@ class WebViewSchoolAdapter(
             if (System.nanoTime() > deadline) break
             val primary = fetchTaskIndex(template, courseId, namesByCourse[courseId]) ?: continue
             val found = primary.tasks.toMutableList()
-            if (primary.tasks.isEmpty() && primary.structureRecognized && fallbackTemplate != null &&
+            if (primary.tasks.isEmpty() && primary.structureRecognized && coursePageTemplate != null &&
                 System.nanoTime() <= deadline
             ) {
-                // 新模块索引页明确 0 条：老模块（mod/assignment）的作业不在此页，再试一次老路径。
-                fetchTaskIndex(fallbackTemplate, courseId, namesByCourse[courseId])
+                // 新模块索引页明确 0 条：老模块作业不在此页，改抓课程页区块（索引页在部分课程上报错）。
+                fetchCoursePage(coursePageTemplate, courseId, namesByCourse[courseId])
                     ?.let { found += it.tasks }
             }
             if (found.isEmpty()) {
@@ -183,7 +183,22 @@ class WebViewSchoolAdapter(
         )
     }
 
-    private suspend fun fetchTaskIndex(template: String, courseId: String, courseName: String?): TaskParse? {
+    private suspend fun fetchTaskIndex(template: String, courseId: String, courseName: String?): TaskParse? =
+        fetchCoursePageLike(template, courseId) { body -> taskParser.parseTaskIndex(body, courseId, courseName) }
+
+    /** 课程页兜底（C 2026-12-03）：老模块索引页报错时，作业仍在课程页区块里。 */
+    private suspend fun fetchCoursePage(template: String, courseId: String, courseName: String?): TaskParse? =
+        fetchCoursePageLike(template, courseId) { body -> taskParser.parseCoursePage(body, courseId, courseName) }
+
+    /**
+     * 每课一次请求的通用取页：`{id}` 替换、超时、登录页/非 2xx 视为失败（返回 null，跳过该课），
+     * 调试构建落盘，解析交给调用方。索引页与课程页共用，保持同一套预算与降级口径。
+     */
+    private suspend fun fetchCoursePageLike(
+        template: String,
+        courseId: String,
+        parse: (String) -> TaskParse,
+    ): TaskParse? {
         val url = template.replace(COURSE_ID_PLACEHOLDER, courseId)
         return try {
             val reply = withTimeoutOrNull(TASK_INDEX_REQUEST_TIMEOUT_MS) {
@@ -191,7 +206,7 @@ class WebViewSchoolAdapter(
             } ?: return null
             dumpForDebug(url, reply.body)
             if (reply.code !in 200..299 || SchoolRule.looksLikeLoginPage(reply.body)) return null
-            taskParser.parseTaskIndex(reply.body, courseId, courseName)
+            parse(reply.body)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {

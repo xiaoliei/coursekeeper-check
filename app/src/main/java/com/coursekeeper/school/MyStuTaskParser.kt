@@ -143,6 +143,55 @@ class MyStuTaskParser : SchoolPageParser {
     private fun looksLikeAssignmentIndex(html: String): Boolean =
         INDEX_PAGE_MARKERS.any { it.containsMatchIn(html) }
 
+    /**
+     * 课程页的活动列表（`course/view.php?id=`，C 2026-12-03，D 真机证据）。
+     *
+     * 老模块索引页在部分课程上报 Moodle 源码错误（`get_all_sections() is removed`），
+     * 但同样的作业在课程页区块里正常列出，所以新模块索引页 0 条时改抓课程页兜底。
+     *
+     * 只取 `mod/assign(ment)/view.php?id=` 活动链接；课程页没有结构化的到期列，
+     * 截止时间从活动标题里解析（老师常写成 `…-截止时间 2026.11.15 23：59`），解析不出就留空；
+     * 课程页不提供提交状态 → null（不把“未知”当“未提交”）。
+     */
+    override fun parseCoursePage(html: String, courseId: String, courseName: String?): TaskParse {
+        val tasks = mutableListOf<ImportedTask>()
+        val seen = LinkedHashSet<String>()
+        for (match in ACTIVITY_LINK.findAll(html)) {
+            val externalId = match.groupValues[1].takeIf { it.isNotBlank() } ?: continue
+            // 活动标题里常带 `accesshide` 的模块标签（如“作业 (2.2)”），先剥掉再取文本。
+            val text = plainText(match.groupValues[2].replace(ACCESS_HIDE, " "))
+            if (text.isBlank()) continue
+            val title = cleanTitle(text).take(MAX_TITLE_LENGTH)
+            if (title.isBlank() || !seen.add(externalId)) continue
+            tasks += ImportedTask(
+                externalId = externalId,
+                fields = TaskDraft(title = title, type = typeOf(title), dueAt = DueDates.parse(text)),
+                courseExternalId = null,
+                sourceCourseId = courseId,
+                sourceCourseName = courseName,
+                // 课程页不显示提交状态：留空，交给“未知就不自动完成”的既有口径。
+                schoolSubmission = null,
+            )
+        }
+        val recognized = tasks.isNotEmpty() || looksLikeCoursePage(html)
+        val warnings = when {
+            tasks.isNotEmpty() -> emptyList()
+            recognized -> listOf("课程页没有作业活动")
+            else -> listOf("课程页结构无法识别")
+        }
+        return TaskParse(
+            tasks = tasks,
+            missingIdentity = 0,
+            warnings = warnings,
+            sourceCourseIds = setOfNotNull(courseId.takeIf { it.isNotBlank() }),
+            structureRecognized = recognized,
+        )
+    }
+
+    /** 课程页骨架：`course-content` 区块容器或 course-view 页面 id。 */
+    private fun looksLikeCoursePage(html: String): Boolean =
+        COURSE_PAGE_MARKERS.any { it.containsMatchIn(html) }
+
     override fun parseTasks(html: String): TaskParse {
         val warnings = mutableListOf<String>()
         val tasks = mutableListOf<ImportedTask>()
@@ -266,7 +315,7 @@ class MyStuTaskParser : SchoolPageParser {
         val ASSIGNMENT_ID = Regex("""mod/assign(?:ment)?/view\.php\?id=(\d+)""")
         val NAME_ANCHOR = Regex("""<div class="name">.*?<a[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
         val INFO = Regex("""<div class="info">(.*?)</div>""", RegexOption.DOT_MATCHES_ALL)
-        val TITLE_SUFFIX = Regex("""\s*[-－—]?\s*截止时间.*$""")
+        val TITLE_SUFFIX = Regex("""\s*[-－—]?\s*截止时间\s*[:：]?\s*\d{4}.*$""")
         /** 新模块状态尾缀「未评分」只描述评分状态，与提交状态无关，归一前剥掉。 */
         val GRADE_SUFFIX = Regex("""[,，、]?\s*未评分\s*$""")
         val TAG = Regex("<[^>]*>")
@@ -299,6 +348,21 @@ class MyStuTaskParser : SchoolPageParser {
         val INDEX_LINK = Regex(
             """<a[^>]*href=["'][^"']*mod/assign(?:ment)?/view\.php\?id=(\d+)["'][^>]*>(.*?)</a>""",
             RegexOption.DOT_MATCHES_ALL,
+        )
+
+        // ---- 课程页活动列表（兜底路径，C 2026-12-03）----
+
+        /** 课程页活动链接：第 1 组是作业实例 ID，第 2 组是链接内 HTML（标题在 `span.instancename` 里）。 */
+        val ACTIVITY_LINK = Regex(
+            """<a[^>]*href=["'][^"']*mod/assign(?:ment)?/view\.php\?id=(\d+)["'][^>]*>(.*?)</a>""",
+            RegexOption.DOT_MATCHES_ALL,
+        )
+        /** 活动标题里的模块标签（`作业 (2.2)` 等），不是标题的一部分。 */
+        val ACCESS_HIDE = Regex("""<span class="accesshide[^"]*"[^>]*>.*?</span>""", RegexOption.DOT_MATCHES_ALL)
+        /** 课程页骨架标记。 */
+        val COURSE_PAGE_MARKERS = listOf(
+            Regex("""class="course-content""""),
+            Regex("""id="page-course-view"""),
         )
     }
 }
