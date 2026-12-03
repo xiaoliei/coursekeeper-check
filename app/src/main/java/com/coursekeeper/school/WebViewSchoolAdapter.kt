@@ -76,7 +76,9 @@ class WebViewSchoolAdapter(
             ?: return ModuleResult.Failure(SyncFailure.PARSE_ERROR)
         return fetch(url) { body ->
             val homepage = convergeTaskPages(url, taskParser.parseTasks(body))
-            val parsed = backfillTaskIndex(school, homepage)
+            // feed 的「已提交」先按详情页核验，再进入补抓/合并（D 2026-12-04 真实草稿页 P1）。
+            val verified = verifyFeedSubmitted(school, homepage)
+            val parsed = backfillTaskIndex(school, verified)
             // 未登录时 MYSTU 会返回登录页或空壳：同样是“0 条 + 警告”，必须报失败，
             // 否则会显示“作业同步成功、0 条作业”。
             if (parsed.tasks.isEmpty() && parsed.warnings.isNotEmpty()) {
@@ -84,6 +86,46 @@ class WebViewSchoolAdapter(
             }
             ModuleResult.Success(parsed.tasks, sourceCourseIds = parsed.sourceCourseIds)
         }
+    }
+
+    /**
+     * feed「已提交」的详情核验（D 2026-12-04 真实草稿页 P1 续）。
+     *
+     * 首页 feed 的提交状态与详情页可能矛盾：309125 的 feed 原文是「已提交, 没有评分」，
+     * 详情页却是「提交草稿」。v1.1 只对 `SUBMITTED` 自动完成，若照单全收会把草稿误完成。
+     * 因此对 feed 报 `SUBMITTED` 的任务先抓一次详情页核验：
+     * - 详情 `DRAFT` → `DRAFT`；`SUBMITTED` → 保持；`NOT_SUBMITTED` → `NOT_SUBMITTED`（详情权威）；
+     * - 详情抓不到 / 状态未知 / 没有详情地址 / 预算耗尽 → `UNKNOWN`（不自动完成，下轮同步再试）。
+     *
+     * 预算独立于补抓详情页（[TASK_FEED_VERIFY_MAX_REQUESTS] 次/次同步），不吃课程页与补抓的名额；
+     * 非 `SUBMITTED` 的 feed 任务不发详情请求。
+     */
+    private suspend fun verifyFeedSubmitted(school: SchoolInfo, page: TaskParse): TaskParse {
+        if (page.tasks.none { it.schoolSubmission == "SUBMITTED" }) return page
+        val budget = DetailRequestBudget(TASK_FEED_VERIFY_MAX_REQUESTS)
+        var unverified = 0
+        val tasks = page.tasks.map { task ->
+            if (task.schoolSubmission != "SUBMITTED") return@map task
+            val url = task.externalId?.let { page.detailUrls[it] }
+            if (url == null || !budget.take()) {
+                unverified++
+                return@map task.copy(schoolSubmission = "UNKNOWN")
+            }
+            when (fetchTaskDetail(school, url)?.schoolSubmission) {
+                "DRAFT" -> task.copy(schoolSubmission = "DRAFT")
+                "SUBMITTED" -> task
+                "NOT_SUBMITTED" -> task.copy(schoolSubmission = "NOT_SUBMITTED")
+                else -> {
+                    unverified++
+                    task.copy(schoolSubmission = "UNKNOWN")
+                }
+            }
+        }
+        if (unverified == 0) return page.copy(tasks = tasks)
+        return page.copy(
+            tasks = tasks,
+            warnings = page.warnings + "已提交作业的详情核验未完成（$unverified 条），暂不自动完成",
+        )
     }
 
     /**
@@ -293,9 +335,13 @@ class WebViewSchoolAdapter(
         val unidentified = LinkedHashMap<String, ImportedTask>()
         val warnings = LinkedHashSet<String>()
         val ids = LinkedHashSet<String>()
+        val detailUrls = LinkedHashMap<String, String>()
         for (page in pages) {
             warnings += page.warnings
             ids += page.sourceCourseIds
+            // 详情地址按页序合并：首页先到先得，补抓页只补首页没有的作业（D 2026-12-04 P1：
+            // 此前整体丢弃，feed 的 SUBMITTED 核验拿不到地址）。
+            for ((id, url) in page.detailUrls) detailUrls.putIfAbsent(id, url)
             for (task in page.tasks) {
                 val id = task.externalId
                 if (id != null) byId.putIfAbsent(id, task)
@@ -310,6 +356,7 @@ class WebViewSchoolAdapter(
             missingIdentity = unidentified.size,
             warnings = warnings.toList(),
             sourceCourseIds = ids,
+            detailUrls = detailUrls,
         )
     }
 
@@ -369,6 +416,8 @@ private const val TASK_INDEX_BUDGET_MS = 6_000L
 // 整次同步最多 12 次（跨课合计），单课最多 4 次，避免请求数随课数放大。
 private const val TASK_DETAIL_MAX_REQUESTS_PER_SYNC = 12
 private const val TASK_DETAIL_MAX_REQUESTS_PER_COURSE = 4
+// feed「已提交」的详情核验另设独立预算（D 2026-12-04 P1）：不吃课程页/补抓的名额。
+private const val TASK_FEED_VERIFY_MAX_REQUESTS = 8
 private const val TASK_INDEX_REQUEST_TIMEOUT_MS = 4_000L
 private const val TASK_INDEX_CONNECT_TIMEOUT_MS = 3_000
 private const val TASK_INDEX_READ_TIMEOUT_MS = 4_000

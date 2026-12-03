@@ -266,6 +266,7 @@ class MyStuTaskParser : SchoolPageParser {
     override fun parseTasks(html: String): TaskParse {
         val warnings = mutableListOf<String>()
         val tasks = mutableListOf<ImportedTask>()
+        val detailUrls = LinkedHashMap<String, String>()
         var missingIdentity = 0
 
         val chunks = courseChunks(html)
@@ -281,6 +282,9 @@ class MyStuTaskParser : SchoolPageParser {
                 if (externalId == null) {
                     missingIdentity++
                     warnings += "「$title」缺少作业 ID，已暂缓导入"
+                } else {
+                    // 详情页地址只给适配器核验用（feed 的「已提交」可能与详情页矛盾，D 2026-12-04）。
+                    NAME_HREF.find(body)?.groupValues?.get(1)?.let { detailUrls[externalId] = it }
                 }
                 val info = INFO.find(body)?.groupValues?.get(1).orEmpty()
                 tasks += ImportedTask(
@@ -307,6 +311,7 @@ class MyStuTaskParser : SchoolPageParser {
             missingIdentity = missingIdentity,
             warnings = warnings,
             sourceCourseIds = chunks.mapNotNull { it.id }.toSet(),
+            detailUrls = detailUrls,
         )
     }
 
@@ -385,6 +390,12 @@ class MyStuTaskParser : SchoolPageParser {
         /** 作业稳定 ID：两模块同为 `view.php?id=`；`index.php` 链接没有作业 ID，按 null 上交。 */
         val ASSIGNMENT_ID = Regex("""mod/assign(?:ment)?/view\.php\?id=(\d+)""")
         val NAME_ANCHOR = Regex("""<div class="name">.*?<a[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
+        /**
+         * 作业名链接的 href（详情页地址）。独立于 [NAME_ANCHOR]：个别页面锚点可能缺 href，
+         * 那时标题照常解析、只是没有详情地址可核验，不能因此丢掉整条作业。
+         * Moodle 真实页的锚点形如 `<a title="作业 (2.2)" href="…view.php?id=307183">`。
+         */
+        val NAME_HREF = Regex("""<div class="name">.*?<a[^>]*href="([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
         val INFO = Regex("""<div class="info">(.*?)</div>""", RegexOption.DOT_MATCHES_ALL)
         val TITLE_SUFFIX = Regex("""\s*[-－—]?\s*截止时间\s*[:：]?\s*\d{4}.*$""")
         /** 新模块状态尾缀「未评分」只描述评分状态，与提交状态无关，归一前剥掉。 */

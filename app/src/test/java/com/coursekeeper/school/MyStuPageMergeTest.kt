@@ -95,4 +95,34 @@ class MyStuPageMergeTest {
         assertEquals(listOf("页面未找到作业列表", "另一条"), merged.warnings)
         assertEquals(setOf("1001", "3001"), merged.sourceCourseIds)
     }
+
+    /**
+     * 详情地址跨页合并（D 2026-12-04 P1 续）：此前 mergeTaskPages 整表丢弃 detailUrls，
+     * feed 的「已提交」核验拿不到地址。现在按页序合并，同 ID 首页优先，补抓页只补缺。
+     */
+    @Test
+    fun detailUrlsSurviveMultiPageMergeWithFirstPageWinning() {
+        val page1 = page(listOf(task("a1", "作业 A", due)), ids = setOf("1001"))
+            .copy(detailUrls = mapOf("a1" to "https://my.stu.edu.cn/campus/mod/assign/view.php?id=a1"))
+        val page2 = page(listOf(task("b1", "作业 B", due)), ids = setOf("1001"))
+            .copy(
+                detailUrls = mapOf(
+                    "a1" to "https://my.stu.edu.cn/campus/mod/assign/view.php?id=OTHER",
+                    "b1" to "https://my.stu.edu.cn/campus/mod/assign/view.php?id=b1",
+                ),
+            )
+
+        val merged = adapter.mergeTaskPages(listOf(page1, page2))
+
+        assertEquals(
+            "同 ID 保留首页地址",
+            "https://my.stu.edu.cn/campus/mod/assign/view.php?id=a1",
+            merged.detailUrls["a1"],
+        )
+        assertEquals(
+            "补抓页补上首页没有的地址",
+            "https://my.stu.edu.cn/campus/mod/assign/view.php?id=b1",
+            merged.detailUrls["b1"],
+        )
+    }
 }

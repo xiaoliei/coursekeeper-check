@@ -167,4 +167,49 @@ class MyStuTaskParserTest {
         assertEquals("NOT_SUBMITTED", task.schoolSubmission)
         assertTrue(result.warnings.single().contains("无 view 链接的新模块作业"))
     }
+
+    /**
+     * feed 详情地址（D 2026-12-04 真实草稿页 P1 续）：作业名锚点的 href 填进 `detailUrls`，
+     * 供适配器做「已提交」核验；解析结果本身（标题/状态/截止）不变。
+     */
+    @Test
+    fun feedParsingExposesDetailUrlForIdentifiedAssignments() {
+        val result = parser.parseTasks(fixture("mystu-feed-submitted-draft.html"))
+
+        assertEquals(
+            "https://my.stu.edu.cn/courses/campus/mod/assignment/view.php?id=309125",
+            result.detailUrls["309125"],
+        )
+        assertEquals(
+            "https://my.stu.edu.cn/courses/campus/mod/assignment/view.php?id=307183",
+            result.detailUrls["307183"],
+        )
+        assertEquals(
+            "feed 原文照旧透传（核验在适配器层）",
+            "SUBMITTED",
+            result.tasks.first { it.externalId == "309125" }.schoolSubmission,
+        )
+    }
+
+    /** 只给有稳定 ID 的作业填详情地址：`index.php` 这类无 ID 链接没有可核验的详情页。 */
+    @Test
+    fun detailUrlIsExposedOnlyForAssignmentsWithStableId() {
+        val result = parser.parseTasks(
+            """
+            <div id="course-1001" class="box coursebox">
+              <div class="assignment overview">
+                <div class="name"><a href="https://my.stu.edu.cn/courses/campus/mod/assignment/view.php?id=900001">有 ID 的作业</a></div>
+                <div class="details">还未提交</div>
+              </div>
+              <div class="assignment overview">
+                <div class="name"><a href="https://my.stu.edu.cn/courses/campus/mod/assignment/index.php?id=1001">无 ID 的作业</a></div>
+                <div class="details">还未提交</div>
+              </div>
+            </div>
+            """.trimIndent(),
+        )
+
+        assertEquals(setOf("900001"), result.detailUrls.keys)
+        assertEquals(1, result.missingIdentity)
+    }
 }
