@@ -110,4 +110,4 @@
 - 结果：TASKS `IDLE`、`inserted=12`、`updated=0`、`protectedCount=0`；`309125 schoolSubmission=DRAFT`、`completedAt=null`、`manualDirty=0`、`version=1`；待办 5 / 已完成 11（含旧库 4 条手动任务）；无重复、tombstones=0。
 - 详情页实抓：`sync-debug/view.php-114821-696.html`，id=309125，`<h3>提交草稿</h3>` + `#userfiles`，全页无「已提交」——feed 的「已提交, 没有评分」被正确降级。
 - 结论：**P1 的 feed 路径闭环**；草稿保持待办、不自动完成。截图 `10-huawei-pending.png`。
-- 边界：D 本人账号；dummy 草稿测完删除；荣耀主账号的 309125 仍是 `manualDirty=1`，未参与本次验证。
+- 边界/收尾：D 本人账号；MYSTU 不能把草稿文件删空，用户已用**正式作业**替换 dummy（仍为草稿、未点「发送评分请求」），只改变文件名、不改变「提交草稿」状态，不影响 DRAFT 结论；荣耀主账号的 309125 仍是 `manualDirty=1`，未参与本次验证。
