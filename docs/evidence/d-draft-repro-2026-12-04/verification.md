@@ -110,4 +110,13 @@
 - 结果：TASKS `IDLE`、`inserted=12`、`updated=0`、`protectedCount=0`；`309125 schoolSubmission=DRAFT`、`completedAt=null`、`manualDirty=0`、`version=1`；待办 5 / 已完成 11（含旧库 4 条手动任务）；无重复、tombstones=0。
 - 详情页实抓：`sync-debug/view.php-114821-696.html`，id=309125，`<h3>提交草稿</h3>` + `#userfiles`，全页无「已提交」——feed 的「已提交, 没有评分」被正确降级。
 - 结论：**P1 的 feed 路径闭环**；草稿保持待办、不自动完成。截图 `10-huawei-pending.png`。
-- 边界/收尾：D 本人账号；MYSTU 不能把草稿文件删空，用户已用**正式作业**替换 dummy（仍为草稿、未点「发送评分请求」），只改变文件名、不改变「提交草稿」状态，不影响 DRAFT 结论；荣耀主账号的 309125 仍是 `manualDirty=1`，未参与本次验证。
+- 边界/收尾：D 本人账号；MYSTU 不能把草稿文件删空，用户已用**正式作业**替换 dummy（仍为草稿、「发送评分请求」未点），只改变文件名、不改变「提交草稿」状态，不影响 DRAFT 结论；荣耀主账号的 309125 仍是 `manualDirty=1`，未参与本次验证。
+
+## 十一、feed 核验已知限制（2026-12-04 质检记档）
+
+1. feed 核验对已完成/`manualDirty` 任务仍发请求；`SUBMITTED` 超过 8 条或慢网时尾部任务可能一直 `UNKNOWN`（无轮转/无本地保护过滤）；方向是漏自动完成，不会误完成。
+2. 6s 仅核验段「请求间检查」；整个 tasks 模块在慢网下仍可能超过 30s（与既有快照/补抓软预算同源，重试会放大）。
+3. 核验只覆盖 **feed**；索引页 `SUBMITTED` 未核验（本账号索引页无草稿样本；后续可把索引 href 纳入 `detailUrls` 并在合并后核验）。
+4. 详情解析器对非精确草稿标签变体（如「保存草稿」「提交草稿（未发送）」+ submission 文件链接）仍可能判 `SUBMITTED`；需更多真实样例。
+5. 存量 fixture/证据的 `sesskey` 已在当前文件清理；历史 git blob 无法在不重写历史下去除（泄露值 `4KGazp6PR4` / `0npmp8rs02`，会话级、大概率已过期）。
+6. 309125 荣耀主账号仍 `manualDirty=1`；历史被误标完成的任务不会自动回退，需用户手动或一次性数据修复。
