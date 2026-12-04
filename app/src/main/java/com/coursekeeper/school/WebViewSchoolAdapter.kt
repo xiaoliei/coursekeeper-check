@@ -97,8 +97,8 @@ class WebViewSchoolAdapter(
      * - 详情 `DRAFT` → `DRAFT`；`SUBMITTED` → 保持；`NOT_SUBMITTED` → `NOT_SUBMITTED`（详情权威）；
      * - 详情抓不到 / 状态未知 / 没有详情地址 / 预算耗尽 → `UNKNOWN`（不自动完成，下轮同步再试）。
      *
-     * 预算独立于补抓详情页（[TASK_FEED_VERIFY_MAX_REQUESTS] 次/次同步），不吃课程页与补抓的名额；
-     * 非 `SUBMITTED` 的 feed 任务不发详情请求。
+     * 预算独立于补抓详情页（[TASK_FEED_VERIFY_MAX_REQUESTS] 次/每次适配器调用；同步失败重试会重新计），
+     * 不吃课程页与补抓的名额；非 `SUBMITTED` 的 feed 任务不发详情请求。
      */
     private suspend fun verifyFeedSubmitted(school: SchoolInfo, page: TaskParse): TaskParse {
         if (page.tasks.none { it.schoolSubmission == "SUBMITTED" }) return page

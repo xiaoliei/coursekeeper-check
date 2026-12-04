@@ -284,7 +284,8 @@ class MyStuTaskParser : SchoolPageParser {
                     warnings += "「$title」缺少作业 ID，已暂缓导入"
                 } else {
                     // 详情页地址只给适配器核验用（feed 的「已提交」可能与详情页矛盾，D 2026-12-04）。
-                    NAME_HREF.find(body)?.groupValues?.get(1)?.let { detailUrls[externalId] = it }
+                    // 同一页重复 ID 时保留第一条，与适配器多页合并的首页优先口径一致。
+                    NAME_HREF.find(body)?.groupValues?.get(1)?.let { detailUrls.putIfAbsent(externalId, it) }
                 }
                 val info = INFO.find(body)?.groupValues?.get(1).orEmpty()
                 tasks += ImportedTask(
