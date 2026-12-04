@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * C 的学校适配器（计划书 T05）：实现 E 的 [SchoolAdapter] 契约。
@@ -45,6 +46,9 @@ class WebViewSchoolAdapter(
         },
 ) : SchoolAdapter {
 
+    /** 核验轮转游标：跨同步保留（进程内），预算耗尽后下一轮从上次停下的后一位开始。 */
+    private val verifyCursor = AtomicInteger(0)
+
     override val schoolId: String get() = schoolProvider().id
 
     override suspend fun checkSession(): SessionState = withContext(Dispatchers.IO) {
@@ -74,56 +78,78 @@ class WebViewSchoolAdapter(
         val school = schoolProvider()
         val url = school.taskListUrl
             ?: return ModuleResult.Failure(SyncFailure.PARSE_ERROR)
+        // 整个 tasks 模块的软预算：E 的协调器在 30s 取消模块，快照/补抓/核验各自 6–10s
+        // 叠加会顶到上限（D 2026-12-04 质检 P2）。从取首页前开始计时，后续步骤只减不增。
+        val syncDeadline = System.nanoTime() + TASK_FETCH_BUDGET_MS * 1_000_000
         return fetch(url) { body ->
-            val homepage = convergeTaskPages(url, taskParser.parseTasks(body))
-            // feed 的「已提交」先按详情页核验，再进入补抓/合并（D 2026-12-04 真实草稿页 P1）。
-            val verified = verifyFeedSubmitted(school, homepage)
-            val parsed = backfillTaskIndex(school, verified)
+            val homepage = convergeTaskPages(url, taskParser.parseTasks(body), syncDeadline)
+            // 先补抓再核验：索引页/课程页新发现的 `SUBMITTED` 也要过详情页（D P2：索引页未核验）。
+            val parsed = backfillTaskIndex(school, homepage, syncDeadline)
+            val verified = verifySubmitted(school, parsed, syncDeadline)
             // 未登录时 MYSTU 会返回登录页或空壳：同样是“0 条 + 警告”，必须报失败，
             // 否则会显示“作业同步成功、0 条作业”。
-            if (parsed.tasks.isEmpty() && parsed.warnings.isNotEmpty()) {
-                error(parsed.warnings.joinToString("；"))
+            if (verified.tasks.isEmpty() && verified.warnings.isNotEmpty()) {
+                error(verified.warnings.joinToString("；"))
             }
-            ModuleResult.Success(parsed.tasks, sourceCourseIds = parsed.sourceCourseIds)
+            ModuleResult.Success(verified.tasks, sourceCourseIds = verified.sourceCourseIds)
         }
     }
 
     /**
-     * feed「已提交」的详情核验（D 2026-12-04 真实草稿页 P1 续）。
+     * 对状态为 `SUBMITTED` 的任务做详情页核验（D 2026-12-04 P1/P2）。
      *
-     * 首页 feed 的提交状态与详情页可能矛盾：309125 的 feed 原文是「已提交, 没有评分」，
-     * 详情页却是「提交草稿」。v1.1 只对 `SUBMITTED` 自动完成，若照单全收会把草稿误完成。
-     * 因此对 feed 报 `SUBMITTED` 的任务先抓一次详情页核验：
+     * 首页 feed 与补抓索引页的提交状态都可能是「已提交」，详情页却写「提交草稿」；
+     * v1.1 只对 `SUBMITTED` 自动完成，若照单全收会把草稿误完成。因此 feed 与补抓结果合并后，
+     * 对每条 `SUBMITTED` 再抓一次详情页：
      * - 详情 `DRAFT` → `DRAFT`；`SUBMITTED` → 保持；`NOT_SUBMITTED` → `NOT_SUBMITTED`（详情权威）；
      * - 详情抓不到 / 状态未知 / 没有详情地址 / 预算耗尽 → `UNKNOWN`（不自动完成，下轮同步再试）。
      *
-     * 预算独立于补抓详情页（[TASK_FEED_VERIFY_MAX_REQUESTS] 次/每次适配器调用；同步失败重试会重新计），
-     * 不吃课程页与补抓的名额；非 `SUBMITTED` 的 feed 任务不发详情请求。
+     * 预算独立于补抓详情页（[TASK_VERIFY_MAX_REQUESTS] 次/每个适配器实例；同步失败重试会重新计），
+     * 不吃课程页与补抓的名额；非 `SUBMITTED` 的任务不发详情请求。
+     *
+     * 核验顺序按 [verifyCursor] **轮转**：`SUBMITTED` 超过预算或慢网时，尾部任务本轮记 `UNKNOWN`，
+     * 下一轮从上次停下的位置先核验，避免固定顺序下尾部永远饿死（D 2026-12-04 质检 P2）。
+     * 已经完成的本地任务仍会占名额——适配器拿不到任务库状态，这一层过滤只能由合并层保证安全。
      */
-    private suspend fun verifyFeedSubmitted(school: SchoolInfo, page: TaskParse): TaskParse {
-        if (page.tasks.none { it.schoolSubmission == "SUBMITTED" }) return page
-        val budget = DetailRequestBudget(TASK_FEED_VERIFY_MAX_REQUESTS)
-        // 整体时间预算：8 次各自 4s 上限最坏 32s，会顶到同步模块的 30s 超时；
-        // 超时后未核验的任务记 UNKNOWN（不自动完成），保证本轮同步本身能正常结束。
-        val deadline = System.nanoTime() + TASK_FEED_VERIFY_BUDGET_MS * 1_000_000
+    private suspend fun verifySubmitted(school: SchoolInfo, page: TaskParse, syncDeadline: Long): TaskParse {
+        val candidates = page.tasks.withIndex().filter { (_, task) -> task.schoolSubmission == "SUBMITTED" }
+        if (candidates.isEmpty()) return page
+        // 核验整体时间预算：8 次各自 4s 最坏 32s；6s 后未核验的记 UNKNOWN，且不越过模块总预算。
+        val deadline = minOf(System.nanoTime() + TASK_VERIFY_BUDGET_MS * 1_000_000, syncDeadline)
+        val budget = DetailRequestBudget(TASK_VERIFY_MAX_REQUESTS)
+        val start = Math.floorMod(verifyCursor.get(), candidates.size)
+        val ordered = candidates.drop(start) + candidates.take(start)
+        val replaced = HashMap<Int, ImportedTask>(candidates.size)
         var unverified = 0
-        val tasks = page.tasks.map { task ->
-            if (task.schoolSubmission != "SUBMITTED") return@map task
+        var advance = 0
+        ordered.forEachIndexed { position, (index, task) ->
             val url = task.externalId?.let { page.detailUrls[it] }
-            if (url == null || System.nanoTime() > deadline || !budget.take()) {
+            if (url == null) {
+                // 没有详情地址永远核验不了；不占预算，也不推进游标（否则会挡住后面的任务）。
                 unverified++
-                return@map task.copy(schoolSubmission = "UNKNOWN")
+                replaced[index] = task.copy(schoolSubmission = "UNKNOWN")
+                return@forEachIndexed
             }
+            if (System.nanoTime() > deadline || !budget.take()) {
+                unverified++
+                replaced[index] = task.copy(schoolSubmission = "UNKNOWN")
+                return@forEachIndexed
+            }
+            advance = position + 1
             when (fetchTaskDetail(school, url)?.schoolSubmission) {
-                "DRAFT" -> task.copy(schoolSubmission = "DRAFT")
-                "SUBMITTED" -> task
-                "NOT_SUBMITTED" -> task.copy(schoolSubmission = "NOT_SUBMITTED")
+                "DRAFT" -> replaced[index] = task.copy(schoolSubmission = "DRAFT")
+                "SUBMITTED" -> replaced[index] = task
+                "NOT_SUBMITTED" -> replaced[index] = task.copy(schoolSubmission = "NOT_SUBMITTED")
                 else -> {
                     unverified++
-                    task.copy(schoolSubmission = "UNKNOWN")
+                    replaced[index] = task.copy(schoolSubmission = "UNKNOWN")
                 }
             }
         }
+        // 游标推进到最后一次真正发过请求的位置（按当前候选集取模，避免长期累加溢出）；
+        // 任务增删后仍按同一位置继续轮转。
+        verifyCursor.set((start + advance) % candidates.size)
+        val tasks = page.tasks.mapIndexed { index, task -> replaced[index] ?: task }
         if (unverified == 0) return page.copy(tasks = tasks)
         return page.copy(
             tasks = tasks,
@@ -137,11 +163,14 @@ class WebViewSchoolAdapter(
      * 次封顶），集合不再新增即停。附加抓取失败/超时降级为已有结果，不影响主流程；
      * 打开时全量拉取的口径不变，不引入轮询。
      */
-    private suspend fun convergeTaskPages(url: String, first: TaskParse): TaskParse {
+    private suspend fun convergeTaskPages(url: String, first: TaskParse, syncDeadline: Long): TaskParse {
         var pages = listOf(first)
         var ids = first.sourceCourseIds
         for (attempt in 2..TASK_SNAPSHOT_MAX_PAGES) {
-            val next = withTimeoutOrNull(TASK_SNAPSHOT_TIMEOUT_MS) { refetchPage(url) } ?: break
+            // 快照重抓也给模块总预算让路：剩余不足时直接停止，不发起注定跨过 deadline 的请求。
+            val remainingMs = (syncDeadline - System.nanoTime()) / 1_000_000
+            if (remainingMs <= 0) break
+            val next = withTimeoutOrNull(minOf(TASK_SNAPSHOT_TIMEOUT_MS, remainingMs)) { refetchPage(url) } ?: break
             pages += next
             val union = ids + next.sourceCourseIds
             if (union.size == ids.size) break // 课程集合不再新增：页面稳定
@@ -182,7 +211,7 @@ class WebViewSchoolAdapter(
      *   D 2026-12-03 真机），但同样的作业在课程页区块里正常列出（C 2026-12-03 改为课程页兜底）；
      * - 合并顺序首页优先，同一作业 ID 不会被索引页覆盖，重复同步结果稳定。
      */
-    private suspend fun backfillTaskIndex(school: SchoolInfo, homepage: TaskParse): TaskParse {
+    private suspend fun backfillTaskIndex(school: SchoolInfo, homepage: TaskParse, syncDeadline: Long): TaskParse {
         val template = school.taskIndexUrlTemplate ?: return homepage
         val coursePageTemplate = school.coursePageUrlTemplate
         val known = runCatching { knownSourceCourses(school.id) }.getOrDefault(emptySet())
@@ -199,22 +228,30 @@ class WebViewSchoolAdapter(
             .take(TASK_INDEX_MAX_COURSES)
         if (courseIds.isEmpty()) return homepage
 
-        val deadline = System.nanoTime() + TASK_INDEX_BUDGET_MS * 1_000_000
+        val deadline = minOf(System.nanoTime() + TASK_INDEX_BUDGET_MS * 1_000_000, syncDeadline)
+        if (System.nanoTime() > deadline) return homepage
         // 详情页请求是整次同步共享的预算（D 2026-12-03：按“每课 4 次”会随课数放大到 11 次以上，
         // 与文档“每次同步 ≤4”不符）；单课再限 4 次，避免一门课吃掉所有名额。
         val detailBudget = DetailRequestBudget(TASK_DETAIL_MAX_REQUESTS_PER_SYNC)
         var missStreak = 0
         val extra = mutableListOf<ImportedTask>()
+        val extraDetails = LinkedHashMap<String, String>()
         for (courseId in courseIds) {
             if (System.nanoTime() > deadline) break
             val primary = fetchTaskIndex(template, courseId, namesByCourse[courseId]) ?: continue
             val found = primary.tasks.toMutableList()
+            // 索引页的详情地址必须随补抓结果一起合并，否则「已提交」核验拿不到地址（D P2-1）。
+            val extraDetailUrls = LinkedHashMap<String, String>()
+            extraDetailUrls.putAll(primary.detailUrls)
             if (primary.tasks.isEmpty() && primary.structureRecognized && coursePageTemplate != null &&
                 System.nanoTime() <= deadline
             ) {
                 // 新模块索引页明确 0 条：老模块作业不在此页，改抓课程页区块（索引页在部分课程上报错）。
                 fetchCoursePage(school, coursePageTemplate, courseId, namesByCourse[courseId], deadline, detailBudget)
-                    ?.let { found += it.tasks }
+                    ?.let {
+                        found += it.tasks
+                        it.detailUrls.forEach { (id, url) -> extraDetailUrls.putIfAbsent(id, url) }
+                    }
             }
             if (found.isEmpty()) {
                 // 结构认不出才拦；正常空页说明这门课确实没有可补的作业，继续下一门。
@@ -223,11 +260,12 @@ class WebViewSchoolAdapter(
             }
             missStreak = 0
             extra += found
+            extraDetails.putAll(extraDetailUrls)
         }
         if (extra.isEmpty()) return homepage
         return mergeTaskPages(
             listOf(homepage, TaskParse(extra, missingIdentity = 0, warnings = emptyList(),
-                sourceCourseIds = homepage.sourceCourseIds)),
+                sourceCourseIds = homepage.sourceCourseIds, detailUrls = extraDetails)),
         )
     }
 
@@ -419,10 +457,13 @@ private const val TASK_INDEX_BUDGET_MS = 6_000L
 // 整次同步最多 12 次（跨课合计），单课最多 4 次，避免请求数随课数放大。
 private const val TASK_DETAIL_MAX_REQUESTS_PER_SYNC = 12
 private const val TASK_DETAIL_MAX_REQUESTS_PER_COURSE = 4
-// feed「已提交」的详情核验另设独立预算（D 2026-12-04 P1）：不吃课程页/补抓的名额。
-private const val TASK_FEED_VERIFY_MAX_REQUESTS = 8
+// feed/索引页「已提交」的详情核验另设独立预算（D 2026-12-04 P1/P2）：不吃课程页/补抓的名额。
+private const val TASK_VERIFY_MAX_REQUESTS = 8
 // 核验的整体时间预算：最坏 8×4s 会顶到 30s 模块超时，6s 后未核验的记 UNKNOWN。
-private const val TASK_FEED_VERIFY_BUDGET_MS = 6_000L
+private const val TASK_VERIFY_BUDGET_MS = 6_000L
+// 整个 tasks 模块的软预算（D 2026-12-04 质检 P2）：首页 + 快照 + 补抓 + 核验合计不跨过 24s，
+// 给 E 的 30s 模块超时留出在途请求（单请求读取 4s）的余量；只在请求之间检查，不是硬上限。
+private const val TASK_FETCH_BUDGET_MS = 24_000L
 private const val TASK_INDEX_REQUEST_TIMEOUT_MS = 4_000L
 private const val TASK_INDEX_CONNECT_TIMEOUT_MS = 3_000
 private const val TASK_INDEX_READ_TIMEOUT_MS = 4_000

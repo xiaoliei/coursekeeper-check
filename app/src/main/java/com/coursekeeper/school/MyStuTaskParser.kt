@@ -38,22 +38,26 @@ class MyStuTaskParser : SchoolPageParser {
      * 识别方式（D 2026-11-29 真实页证据）：
      * - 行：表格里含 `mod/assign(ment)?/view.php?id=` 链接的行，链接文本为标题，稳定 ID 取 `id=`；
      * - 列：优先按表头语义取「作业名 / 到期日期 / 提交状态」列，表头认不出时退回“行内日期+状态关键词”；
+     * - 详情地址：行内 `view.php` href 一并放进 `detailUrls`，供适配器对索引页的「已提交」做详情核验；
      * - 空页：真实页 `该课程中没有作业` 是**正常 0 条**（该课确实没新模块作业），必须与
      *   “结构变了、解析不出来”区分，否则补抓会因空页提前停止（见 [TaskParse.structureRecognized]）。
      */
     override fun parseTaskIndex(html: String, courseId: String, courseName: String?): TaskParse {
         val header = indexColumns(html)
         val tasks = mutableListOf<ImportedTask>()
+        val detailUrls = LinkedHashMap<String, String>()
         for (row in INDEX_ROW.findAll(html)) {
             val rowHtml = row.value
             val anchor = INDEX_LINK.find(rowHtml) ?: continue
-            val externalId = anchor.groupValues[1].takeIf { it.isNotBlank() } ?: continue
-            val titleText = plainText(anchor.groupValues[2]).trim()
+            val detailUrl = anchor.groupValues[1].takeIf { it.isNotBlank() }
+            val externalId = anchor.groupValues[2].takeIf { it.isNotBlank() } ?: continue
+            val titleText = plainText(anchor.groupValues[3]).trim()
             val title = cleanTitle(titleText).take(MAX_TITLE_LENGTH)
             if (title.isBlank()) continue
             // 索引页一科一张表，一行一条作业：优先按表头定位日期/状态列，认不出再用行内文本。
             val cells = rowCells(rowHtml)
             val titleCell = if (titleText.isBlank()) -1 else cells.indexOfFirst { it.contains(titleText) }
+            if (detailUrl != null) detailUrls.putIfAbsent(externalId, detailUrl)
             tasks += ImportedTask(
                 externalId = externalId,
                 fields = TaskDraft(
@@ -81,6 +85,7 @@ class MyStuTaskParser : SchoolPageParser {
             warnings = warnings,
             sourceCourseIds = setOfNotNull(courseId.takeIf { it.isNotBlank() }),
             structureRecognized = recognized,
+            detailUrls = detailUrls,
         )
     }
 
@@ -243,13 +248,13 @@ class MyStuTaskParser : SchoolPageParser {
             .let(::plainText)
 
     /**
-     * h3 / 导航树里是否有**逐节点精确等于**「提交草稿」的静态标签。
-     * 导航树会列周次、活动名与已提交文件名，用裸「草稿」或包含匹配会被
-     * 「开题报告草稿」「提交草稿说明」之类误伤，故这里只认精确标签。
+     * h3 / 导航树里是否有**草稿状态标签**：「提交草稿」「保存草稿」「草稿（未发送）」等。
+     * 导航树会列周次、活动名与已提交文件名，用裸「草稿」包含匹配会被
+     * 「开题报告草稿」「提交草稿说明」之类误伤，故这里只认整节点等于状态标签（允许括号备注）。
      */
     private fun hasDraftLabel(html: String): Boolean =
         DRAFT_LABEL.any { pattern ->
-            pattern.findAll(html).any { plainText(it.value) == "提交草稿" }
+            pattern.findAll(html).any { DRAFT_LABEL_TEXT.matches(plainText(it.value)) }
         }
 
     /** 课程页骨架：`course-content` 区块容器或 course-view 页面 id。 */
@@ -425,11 +430,11 @@ class MyStuTaskParser : SchoolPageParser {
             Regex("""<h2[^>]*>\s*作业\s*</h2>"""),
         )
         /**
-         * 行内作业链接：第 1 组是稳定作业 ID，第 2 组是链接文本（标题）。
+         * 行内作业链接：第 1 组是详情页地址，第 2 组是稳定作业 ID，第 3 组是链接文本（标题）。
          * 与首页同一规则，兼容老 `assignment` 与新 `assign` 两套模块；`index.php` 链接不算。
          */
         val INDEX_LINK = Regex(
-            """<a[^>]*href=["'][^"']*mod/assign(?:ment)?/view\.php\?id=(\d+)["'][^>]*>(.*?)</a>""",
+            """<a[^>]*href=["']([^"']*mod/assign(?:ment)?/view\.php\?id=(\d+))["'][^>]*>(.*?)</a>""",
             RegexOption.DOT_MATCHES_ALL,
         )
 
@@ -480,8 +485,8 @@ class MyStuTaskParser : SchoolPageParser {
             ),
         )
         /**
-         * h3 / 导航树的草稿静态标签：只认「提交草稿」，不认任意「草稿」。
-         * 导航树会列周次/活动名（如「开题报告草稿」），宽匹配会把已提交页误判 DRAFT；
+         * h3 / 导航树的草稿静态标签：整节点匹配「提交草稿」「保存草稿」「草稿（未发送）」等。
+         * 导航树会列周次/活动名（如「开题报告草稿」），包含匹配会把已提交页误判 DRAFT；
          * `#userfiles` 的懒惰匹配受嵌套限制，所以这两类节点用独立正则。
          */
         val DRAFT_LABEL = listOf(
@@ -491,5 +496,8 @@ class MyStuTaskParser : SchoolPageParser {
                 setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
             ),
         )
+
+        /** 草稿状态标签：动作前缀（提交/保存）+ 草稿，可带括号备注；不匹配活动名里的「草稿」。 */
+        val DRAFT_LABEL_TEXT = Regex("""^(?:提交|保存)?\s*草稿(?:\s*[（(][^）)]{0,20}[）)])?$""")
     }
 }

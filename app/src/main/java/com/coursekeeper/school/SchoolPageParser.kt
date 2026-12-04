@@ -101,7 +101,7 @@ data class TaskParse(
     val structureRecognized: Boolean = false,
     /**
      * 活动详情页地址（`id → url`），只给适配器按需补全/核验用，**不进入合并层、不落库**。
-     * 首页与课程页解析时都可能填充；多页收敛时由适配器按页序合并（首页优先）。
+     * 首页、索引页与课程页解析时都可能填充；多页收敛时由适配器按页序合并（首页优先）。
      */
     val detailUrls: Map<String, String> = emptyMap(),
 )

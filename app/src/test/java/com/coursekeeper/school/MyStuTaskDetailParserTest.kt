@@ -188,6 +188,43 @@ class MyStuTaskDetailParserTest {
         assertEquals("SUBMITTED", parser.parseTaskDetail(html)?.schoolSubmission)
     }
 
+    /**
+     * D 2026-12-04 质检 P2-4：草稿状态标签并不总是「提交草稿」。本校/主题可能写成
+     * 「保存草稿」「提交草稿（未发送）」；只要整节点是状态标签（可带括号备注），仍要判 `DRAFT`，
+     * 不能因为文件链接落到 `SUBMITTED`。
+     */
+    @Test
+    fun draftLabelVariantsWithFileLinkStayDraft() {
+        fun page(label: String) = """
+            <html><body id="page-mod-assignment-view"><div role="main">
+              <div id="dates" class="box generalbox"><table>
+                <tr><td class="c0">截止时间:</td> <td class="c1">2026年12月10日 星期四 15:45</td></tr>
+              </table></div>
+              <h3>$label</h3>
+              <div id="userfiles" class="box generalbox"><a href="https://my.stu.edu.cn/courses/campus/pluginfile.php/0/mod_assignment/submission/0/report.docx">report.docx</a></div>
+            </div></body></html>
+        """.trimIndent()
+
+        assertEquals("保存草稿", "DRAFT", parser.parseTaskDetail(page("保存草稿"))?.schoolSubmission)
+        assertEquals("提交草稿（未发送）", "DRAFT", parser.parseTaskDetail(page("提交草稿（未发送）"))?.schoolSubmission)
+    }
+
+    /** 括号备注只在状态标签内：活动名里的「草稿」仍不能被当成草稿状态。 */
+    @Test
+    fun draftVariantGuardDoesNotMatchActivityTitles() {
+        val html = """
+            <html><body id="page-mod-assignment-view"><div role="main">
+              <div id="dates" class="box generalbox"><table>
+                <tr><td class="c0">截止时间:</td> <td class="c1">2026年12月10日 星期四 15:45</td></tr>
+              </table></div>
+              <div id="userfiles" class="box generalbox"><a href="https://my.stu.edu.cn/courses/campus/pluginfile.php/0/mod_assignment/submission/0/report.docx">report.docx</a></div>
+              <p class="tree_item leaf"><span>提交草稿说明（附件）</span></p>
+            </div></body></html>
+        """.trimIndent()
+
+        assertEquals("SUBMITTED", parser.parseTaskDetail(html)?.schoolSubmission)
+    }
+
     /** 适配器：课程页发现的作业缺到期/状态时，按详情页补全，并把结果用于创建/更新。 */
     @Test
     fun adapterEnrichesCoursePageTaskFromDetailPage() = runTest {

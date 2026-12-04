@@ -59,6 +59,29 @@ class MyStuTaskIndexParserTest {
         assertTrue(result.warnings.isEmpty())
     }
 
+    /**
+     * D 2026-12-04 质检 P2：索引页的「已提交」也要能核验。行内 `view.php` href 必须随
+     * `detailUrls` 上交，适配器才能在补抓合并后对 `SUBMITTED` 逐条过详情页。
+     */
+    @Test
+    fun indexRowsExposeDetailUrlsForSubmittedVerification() {
+        val result = parse(fixture("mystu-assign-index.html"))
+
+        assertEquals(
+            "https://my.stu.edu.cn/courses/campus/mod/assign/view.php?id=500001",
+            result.detailUrls["500001"],
+        )
+        assertEquals(
+            "https://my.stu.edu.cn/courses/campus/mod/assign/view.php?id=500002",
+            result.detailUrls["500002"],
+        )
+        assertEquals(
+            "老模块同规则：详情地址也要能核验",
+            "https://my.stu.edu.cn/courses/campus/mod/assignment/view.php?id=500003",
+            result.detailUrls["500003"],
+        )
+    }
+
     @Test
     fun pageWithoutAssignmentRowsYieldsWarningInsteadOfGuessing() {
         val result = parse("<html><body><p>没有作业</p></body></html>")

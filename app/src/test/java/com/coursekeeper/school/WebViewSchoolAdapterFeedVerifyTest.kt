@@ -152,4 +152,89 @@ class WebViewSchoolAdapterFeedVerifyTest {
         assertEquals("核验通过的保持 SUBMITTED", 8, result.records.count { it.schoolSubmission == "SUBMITTED" })
         assertEquals("超出预算的降级 UNKNOWN，不自动完成", 1, result.records.count { it.schoolSubmission == "UNKNOWN" })
     }
+
+    /**
+     * D 2026-12-04 质检 P2-2：固定顺序下尾部任务永远轮不到。游标按上次停下的位置轮转，
+     * 第二轮先核验上一轮记 `UNKNOWN` 的那条，最终所有任务都能被覆盖。
+     */
+    @Test
+    fun verificationCursorRotatesAcrossSyncsSoTailIsNotStarved() = runTest {
+        val nineSubmitted = feedOf(
+            (0 until 9).map { index -> "60$index" to "作业$index" },
+        )
+        val adapter = adapter(handler(nineSubmitted) { url -> HttpReply(200, submittedDetail, url) })
+
+        val first = adapter.fetchTasks() as ModuleResult.Success<ImportedTask>
+        val starved = first.records.single { it.schoolSubmission == "UNKNOWN" }
+        assertEquals("第一轮尾部第 9 条没拿到预算", "608", starved.externalId)
+
+        val second = adapter.fetchTasks() as ModuleResult.Success<ImportedTask>
+
+        assertEquals(
+            "第二轮从上一轮停下的位置开始，尾部任务不再饿死",
+            "SUBMITTED",
+            second.records.single { it.externalId == "608" }.schoolSubmission,
+        )
+        assertEquals("第二轮仍有 8 条核验通过", 8, second.records.count { it.schoolSubmission == "SUBMITTED" })
+        assertEquals("第二轮轮到的是另一条尾部", "607", second.records.single { it.schoolSubmission == "UNKNOWN" }.externalId)
+    }
+
+    /**
+     * D 2026-12-04 质检 P2-1：索引页的「已提交」此前不核验。索引行现在带 `detailUrls`，
+     * 补抓合并后与 feed 走同一轮详情核验；草稿不会因为索引页写「已提交」而被自动完成。
+     */
+    @Test
+    fun indexPageSubmittedIsDowngradedByDetailVerification() = runTest {
+        val pendingFeed = """
+            <div id="course-1001" class="box coursebox">
+              <h2><a href="https://my.stu.edu.cn/courses/campus/course/view.php?id=1001">[2026秋] 软件工程</a></h2>
+              <div class="assignment overview">
+                <div class="name"><a href="https://my.stu.edu.cn/courses/campus/mod/assignment/view.php?id=700000">首页作业</a></div>
+                <div class="info">截止时间: 2026年12月10日 星期四 15:45</div>
+                <div class="details">还未提交</div>
+              </div>
+            </div>
+        """.trimIndent()
+        val index = """
+            <html><body id="page-mod-assign-index"><table class="generaltable">
+              <thead><tr><th>作业名</th><th>到期日期</th><th>提交状态</th></tr></thead>
+              <tbody><tr>
+                <td><a href="https://my.stu.edu.cn/courses/campus/mod/assign/view.php?id=700009">索引页草稿</a></td>
+                <td>2026年12月10日 星期四 15:45</td>
+                <td>已提交</td>
+              </tr></tbody>
+            </table></body></html>
+        """.trimIndent()
+        val detailRequests = mutableListOf<String>()
+        val adapter = adapter(
+            handler(pendingFeed) { url ->
+                detailRequests += url
+                HttpReply(200, draftDetail, url)
+            }.let { base ->
+                { url: String ->
+                    if ("index.php" in url) HttpReply(200, index, url) else base(url)
+                }
+            },
+        )
+
+        val result = adapter.fetchTasks() as ModuleResult.Success<ImportedTask>
+
+        val task = result.records.single { it.externalId == "700009" }
+        assertEquals("索引页「已提交」+ 详情草稿 → DRAFT，不自动完成", "DRAFT", task.schoolSubmission)
+        assertTrue("索引页任务也要发详情核验", detailRequests.any { "id=700009" in it })
+    }
+
+    private fun feedOf(assignments: List<Pair<String, String>>): String = buildString {
+        append("""<div id="course-1001" class="box coursebox">""")
+        append("""<h2><a href="https://my.stu.edu.cn/courses/campus/course/view.php?id=1001">[2026秋] 大课</a></h2>""")
+        for ((id, title) in assignments) {
+            append(
+                """<div class="assignment overview">""" +
+                    """<div class="name"><a href="https://my.stu.edu.cn/courses/campus/mod/assign/view.php?id=$id">$title</a></div>""" +
+                    """<div class="info">截止时间: 2026年12月10日 星期四 15:45</div>""" +
+                    """<div class="details">已提交</div></div>""",
+            )
+        }
+        append("</div>")
+    }
 }
