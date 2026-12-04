@@ -101,3 +101,13 @@
   3. 预算与已保护任务过滤一并设计（只对未完成且 feed 报 `SUBMITTED` 的任务发请求）。
 - **数据处置**：309125 当前被误标完成。用户可在任务页「已完成 → 309125 → ⋯ → 恢复待办」手动撤销（会置 `manualDirty=1`，之后不再自动完成，需手动勾）；或保留完成态等 12-10 自动提交。**不要直接改库回退**（违反硬约束）。
 - **实际处置（2026-12-04 01:4x，用户选择恢复待办）**：App 内「已完成 → 309125 → ⋯ → 恢复待办」成功：`completedAt=null`、`manualDirty=1`、`version=3`；完成/待办回到 **7/9**；`schoolSubmission` 仍为 `SUBMITTED`（历史值，`manualDirty=1` 后同步整条跳过，不再改它）。截图 `09-restored.png`。
+
+## 十、2026-12-04 华为 API 29 + 本人账号端到端复验（通过）
+
+- 设备：华为 TEL-AN00a（Android 10 / API 29）；App 最终分支 `fix/feed-draft-verify`（`0c2d9ae`，502/0/0）覆盖安装；旧库 4 条 11-11 手动测试任务保留。
+- 账号：D 本人；**同学的账号未接入 App**（用户确认同学尚未登录过）。
+- 操作：在 309125 重新上传 1KB dummy txt 做草稿，**未点「发送评分请求」**；华为登录本人账号 → 同步。
+- 结果：TASKS `IDLE`、`inserted=12`、`updated=0`、`protectedCount=0`；`309125 schoolSubmission=DRAFT`、`completedAt=null`、`manualDirty=0`、`version=1`；待办 5 / 已完成 11（含旧库 4 条手动任务）；无重复、tombstones=0。
+- 详情页实抓：`sync-debug/view.php-114821-696.html`，id=309125，`<h3>提交草稿</h3>` + `#userfiles`，全页无「已提交」——feed 的「已提交, 没有评分」被正确降级。
+- 结论：**P1 的 feed 路径闭环**；草稿保持待办、不自动完成。截图 `10-huawei-pending.png`。
+- 边界：D 本人账号；dummy 草稿测完删除；荣耀主账号的 309125 仍是 `manualDirty=1`，未参与本次验证。
