@@ -77,7 +77,11 @@ data class CourseUiState(
     val error: String? = null,
 ) {
     val entryCount: Int get() = days.values.sumOf { it.size }
-    val periodCount: Int get() = periods.maxOfOrNull { it.number } ?: DEFAULT_PERIOD_COUNT
+    /**
+     * 可录入的节次上限：至少 13 节（规则默认），配置了更多节次时按已配置的最大节次。
+     * 只填了部分节次的时刻表不应把后面的节次判为非法（C 复核 O-1）。
+     */
+    val periodCount: Int get() = maxOf(DEFAULT_PERIOD_COUNT, periods.maxOfOrNull { it.number } ?: 0)
     val isEmptyWeek: Boolean get() = entryCount == 0
     val isCurrentWeek: Boolean get() = currentWeek != null && selectedWeek == currentWeek
     val canGoPrevious: Boolean get() = weekCount > 0 && selectedWeek > 1
@@ -126,16 +130,21 @@ class CourseViewModel(
 
     fun previousWeek() {
         val current = uiState.value
-        if (current.canGoPrevious) selectedWeek.value = current.selectedWeek - 1
+        if (!current.canGoPrevious) return
+        val target = current.selectedWeek - 1
+        selectedWeek.value = if (target == current.currentWeek) null else target
     }
 
     fun nextWeek() {
         val current = uiState.value
-        if (current.canGoNext) selectedWeek.value = current.selectedWeek + 1
+        if (!current.canGoNext) return
+        val target = current.selectedWeek + 1
+        selectedWeek.value = if (target == current.currentWeek) null else target
     }
 
     fun goCurrentWeek() {
-        selectedWeek.value = uiState.value.currentWeek ?: 1
+        // null = 跟随当前教学周；跨周（周日→周一）时自动跟到新周
+        selectedWeek.value = null
     }
 
     /**
@@ -147,12 +156,15 @@ class CourseViewModel(
         val weekCount = uiState.value.weekCount
         val lastWeek = maxOf(1, weekCount)
         val base = (uiState.value.currentWeek ?: uiState.value.selectedWeek).coerceIn(1, lastWeek)
-        selectedWeek.value = when (tab) {
-            CourseTab.TODAY, CourseTab.THIS_WEEK -> base
+        val currentWeek = uiState.value.currentWeek
+        val target = when (tab) {
+            CourseTab.TODAY, CourseTab.THIS_WEEK -> null
             CourseTab.PREV_WEEK -> (base - 1).coerceAtLeast(1)
             // 最后一周点“下周”保持在最后一周，避免选中一个不存在周次后页签高亮与内容不一致
             CourseTab.NEXT_WEEK -> (base + 1).coerceAtMost(lastWeek)
         }
+        // 目标就是当前周时回到“跟随”，跨周后自动跟到新周（C 复核 B-1）
+        selectedWeek.value = if (target != null && target == currentWeek) null else target
     }
 
     /** 学期起始日 + 节次表补录；成功后课表周次与节次时刻立即生效。 */

@@ -1,5 +1,5 @@
 {
-    "date":  "2026-11-25",
+    "date":  "2026-12-04",
     "branch":  "main",
     "jdk":  "21.0.7",
     "gradle":  "9.6.0",
@@ -9,8 +9,8 @@
               ],
     "result":  "BUILD SUCCESSFUL",
     "fullSuite":  {
-                      "suites":  51,
-                      "tests":  409,
+                      "suites":  58,
+                      "tests":  511,
                       "failures":  0
                   },
     "bModule":  {
@@ -32,12 +32,12 @@
                                    },
                                    {
                                        "name":  "com.coursekeeper.course.CourseViewModelTest",
-                                       "tests":  18,
+                                       "tests":  20,
                                        "failures":  0
                                    },
                                    {
                                        "name":  "com.coursekeeper.course.HomeCourseProjectionTest",
-                                       "tests":  6,
+                                       "tests":  7,
                                        "failures":  0
                                    },
                                    {
@@ -47,16 +47,16 @@
                                    },
                                    {
                                        "name":  "com.coursekeeper.course.WeekTextTest",
-                                       "tests":  11,
+                                       "tests":  12,
                                        "failures":  0
                                    }
                                ],
-                    "tests":  61,
+                    "tests":  65,
                     "failures":  0
                 },
     "apk":  {
                 "path":  "app/build/outputs/apk/debug/app-debug.apk",
-                "sha256":  "8c34731e97cb986800e8e6157573283245ea5e11803df75ca0f3b90b216e51aa",
-                "bytes":  13744761
+                "sha256":  "696999f9ff0d610c0794609c031fa989c060a8bd07363392c0782908094d93ec",
+                "bytes":  13886040
             }
 }

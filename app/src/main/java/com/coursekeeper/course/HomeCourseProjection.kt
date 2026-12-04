@@ -57,7 +57,8 @@ object HomeCourseProjection {
             .associateBy { it.number }
 
         val courses = state.todayEntries.map { it.toCourseUi(periods) }
-        val next = nextEntry(state.todayEntries, periods, now)
+        // 与课表状态共用同一处“下一节课”实现，避免两套逻辑（C 复核 O-2）
+        val next = state.nextCourse
         val hint = when {
             next == null && courses.isEmpty() -> ""
             next == null -> "今日课程已结束"
@@ -71,23 +72,6 @@ object HomeCourseProjection {
             nextCourse = next?.toCourseUi(periods),
             nextCourseHint = hint,
         )
-    }
-
-    private fun nextEntry(
-        entries: List<CourseEntry>,
-        periods: Map<Int, PeriodRecord>,
-        now: LocalDateTime,
-    ): CourseEntry? {
-        if (entries.isEmpty()) return null
-        if (periods.isEmpty()) {
-            // 没有官方节次时刻表时不猜时间：取当天最早的一条作为“下一节”。
-            return entries.first()
-        }
-        val today = now.toLocalDate()
-        return entries.firstOrNull { entry ->
-            val end = periods[entry.endPeriod]?.endsAt ?: return@firstOrNull false
-            today.atTime(end).isAfter(now)
-        }
     }
 
     private fun hint(entry: CourseEntry, periods: Map<Int, PeriodRecord>, now: LocalDateTime): String {

@@ -49,6 +49,17 @@ class WeekTextTest {
     }
 
     @Test
+    fun `混合单双周按段生效 不会整串误判`() {
+        // 教务常见写法：1-8(单),9-16(双)；整串共用一个标记会静默丢一半课次
+        val mixed = WeekText.parse("1-8(单),9-16(双)")
+        assertEquals("1,3,5,7,10,12,14,16", mixed.text)
+        assertTrue(WeekText.contains(mixed.weeks, 1))
+        assertFalse(WeekText.contains(mixed.weeks, 2))
+        assertTrue(WeekText.contains(mixed.weeks, 10))
+        assertFalse(WeekText.contains(mixed.weeks, 9))
+    }
+
+    @Test
     fun `兼容导出里的 周 后缀与全角符号`() {
         val parsed = WeekText.parse("9，11-13（周）")
         assertEquals(7424L, parsed.weeks)

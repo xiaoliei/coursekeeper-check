@@ -93,6 +93,29 @@ class HomeCourseProjectionTest {
     }
 
     @Test
+    fun `部分节次表缺少时刻时不误报今日课程已结束`() {
+        // 只填了 1、2 节的时刻，3-4 节的课时间未知：不能当作已结束（C 复核 B-2）
+        val snapshot = DataSnapshot(
+            semesters = listOf(SemesterRecord("s1", "秋季", LocalDate.of(2026, 9, 7), 20)),
+            periods = listOf(
+                PeriodRecord("s1", 1, LocalTime.of(8, 0), LocalTime.of(8, 45)),
+                PeriodRecord("s1", 2, LocalTime.of(8, 55), LocalTime.of(9, 40)),
+            ),
+            courses = listOf(CourseRecord("c1", "数据库", semesterId = "s1")),
+            schedules = listOf(
+                ScheduleRecord("sch1", "c1", dayOfWeek = 2, startPeriod = 3, endPeriod = 4,
+                    weeks = WeekText.parse("1-16").weeks, location = "B202"),
+            ),
+        )
+        val data = HomeCourseProjection.project(snapshot, LocalDateTime.of(2026, 11, 10, 8, 0))
+
+        assertEquals(1, data.todayCourseCount)
+        assertTrue(data.nextCourse != null)
+        assertEquals("sch1", data.nextCourse?.id)
+        assertEquals("今天", data.nextCourseHint)
+    }
+
+    @Test
     fun `当天课程全部结束后给出结束提示`() {
         val snapshot = DataSnapshot(
             semesters = listOf(SemesterRecord("s1", "秋季", LocalDate.of(2026, 9, 7), 20)),

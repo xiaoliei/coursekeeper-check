@@ -218,6 +218,64 @@ class CourseViewModelTest {
     }
 
     @Test
+    fun `跨周后本周页签跟随新教学周`() = runTest {
+        // 周日 2026-11-15 23:59 在第 10 周；跨到周一 11-16 00:01 应为第 11 周
+        var current = LocalDateTime.of(2026, 11, 15, 23, 59)
+        val ticks = MutableSharedFlow<Unit>(replay = 1, extraBufferCapacity = 1)
+        ticks.tryEmit(Unit)
+        val snapshots = MutableStateFlow(snapshot())
+        val model = viewModel(snapshots, nowProvider = { current }, ticks = ticks)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { } }
+        advanceUntilIdle()
+
+        model.selectTab(CourseTab.THIS_WEEK)
+        advanceUntilIdle()
+        assertEquals(10, model.uiState.value.selectedWeek)
+
+        current = LocalDateTime.of(2026, 11, 16, 0, 1)
+        ticks.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(11, model.uiState.value.currentWeek)
+        assertEquals(11, model.uiState.value.selectedWeek)
+        assertTrue(model.uiState.value.isCurrentWeek)
+    }
+
+    @Test
+    fun `只填了部分节次时刻时仍可创建后面的节次`() = runTest {
+        val periods = listOf(
+            PeriodRecord("s1", 1, LocalTime.of(8, 0), LocalTime.of(8, 45)),
+            PeriodRecord("s1", 2, LocalTime.of(8, 55), LocalTime.of(9, 40)),
+        )
+        val snapshots = MutableStateFlow(
+            DataSnapshot(
+                semesters = listOf(semester),
+                periods = periods,
+                courses = listOf(course),
+                schedules = listOf(schedule),
+            ),
+        )
+        val writer = FakeWriter(snapshots)
+        val model = viewModel(snapshots, writer)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { } }
+        advanceUntilIdle()
+
+        var result: String? = null
+        model.saveCourse(
+            existing = null,
+            draft = CourseDraft(
+                title = "下午的课",
+                semesterId = "s1",
+                schedules = listOf(ScheduleDraft(4, 3, 4, WeekText.parse("1-16").weeks)),
+            ),
+        ) { result = it }
+        advanceUntilIdle()
+
+        assertNull(result)
+        assertEquals(1, writer.created)
+    }
+
+    @Test
     fun `边界周不能继续翻`() = runTest {
         val snapshots = MutableStateFlow(snapshot())
         val model = viewModel(snapshots)
@@ -291,7 +349,8 @@ class CourseViewModelTest {
         // 入学时应盖上当前学期 id，否则 E 的 saveSemester 会判 INVALID_RECORD
         assertTrue(writer.lastPeriods!!.all { it.semesterId == "semester-default" })
         assertEquals(2, model.uiState.value.periods.size)
-        assertEquals(2, model.uiState.value.periodCount)
+        // 节次上限固定至少 13 节：只填了两节时刻不应把后面的节次判为非法（O-1）
+        assertEquals(13, model.uiState.value.periodCount)
     }
 
     @Test

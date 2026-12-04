@@ -37,7 +37,7 @@ object WeekText {
         if (source.isBlank()) return Parsed(0L, "", listOf("周次为空"))
 
         val warnings = mutableListOf<String>()
-        var normalized = source
+        val normalized = source
             .replace('（', '(').replace('）', ')')
             .replace('，', ',').replace('、', ',').replace('；', ',').replace(';', ',')
             .replace('［', '[').replace('］', ']')
@@ -47,20 +47,21 @@ object WeekText {
             .replace("第", "")
             .lowercase()
 
-        val parity = when {
-            normalized.contains("单") -> 1
-            normalized.contains("双") -> 0
-            else -> -1
-        }
-        normalized = normalized
-            .replace("单周", "").replace("双周", "")
-            .replace("单", "").replace("双", "")
-            .replace("周", "")
-            .replace("(", "").replace(")", "")
-
         val limit = weekCount.coerceIn(1, ScheduleWeeks.MAX_WEEKS)
         var weeks = 0L
-        for (token in normalized.split(',')) {
+        for (rawToken in normalized.split(',')) {
+            if (rawToken.isBlank()) continue
+            // 单双周按“段”生效：1-8(单),9-16(双) 两段各自过滤，不能整串共用一个标记
+            val parity = when {
+                rawToken.contains("单") -> 1
+                rawToken.contains("双") -> 0
+                else -> -1
+            }
+            val token = rawToken
+                .replace("单周", "").replace("双周", "")
+                .replace("单", "").replace("双", "")
+                .replace("周", "")
+                .replace("(", "").replace(")", "")
             if (token.isBlank()) continue
             val bounds = token.split('-')
             if (bounds.size > 2) {

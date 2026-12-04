@@ -119,10 +119,14 @@ object CourseProjector {
         periods: List<PeriodRecord>,
         now: LocalDateTime,
     ): CourseEntry? {
-        if (entries.isEmpty() || periods.isEmpty()) return null
+        if (entries.isEmpty()) return null
         val endsAt = periods.associate { it.number to it.endsAt }
-        val currentTime = now.toLocalTime()
-        return entries.firstOrNull { entry -> endsAt[entry.endPeriod]?.isAfter(currentTime) == true }
+        val today = now.toLocalDate()
+        // 缺时刻的条目不能当作“已结束”：先保留为候选，提示退化成“今天”（C 复核 B-2）
+        return entries.firstOrNull { entry ->
+            val end = endsAt[entry.endPeriod]
+            end == null || today.atTime(end).isAfter(now)
+        }
     }
 
     private fun ScheduleRecord.toEntry(courses: List<CourseRecord>): CourseEntry {
