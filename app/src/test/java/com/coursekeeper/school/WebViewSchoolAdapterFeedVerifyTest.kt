@@ -224,6 +224,27 @@ class WebViewSchoolAdapterFeedVerifyTest {
         assertTrue("索引页任务也要发详情核验", detailRequests.any { "id=700009" in it })
     }
 
+    /**
+     * 「大量作业核验」：20 条 `SUBMITTED` 超过单轮 8 次预算，靠轮转在 3 轮同步内全部覆盖；
+     * 单轮未覆盖的任务只会暂记 `UNKNOWN`（不自动完成），不会丢任务或重复入库。
+     */
+    @Test
+    fun manySubmittedTasksAreCoveredAcrossThreeSyncs() = runTest {
+        val twenty = feedOf((0 until 20).map { index -> "71${100 + index}" to "作业$index" })
+        val requested = linkedSetOf<String>()
+        val adapter = adapter(
+            handler(twenty) { url ->
+                requested += url.substringAfter("id=")
+                HttpReply(200, submittedDetail, url)
+            },
+        )
+
+        repeat(3) { adapter.fetchTasks() }
+
+        assertEquals("三轮轮转覆盖全部 20 条", 20, requested.size)
+        assertTrue("每条都实际核验过", (0 until 20).all { "71${100 + it}" in requested })
+    }
+
     private fun feedOf(assignments: List<Pair<String, String>>): String = buildString {
         append("""<div id="course-1001" class="box coursebox">""")
         append("""<h2><a href="https://my.stu.edu.cn/courses/campus/course/view.php?id=1001">[2026秋] 大课</a></h2>""")
