@@ -7,9 +7,9 @@ import java.time.LocalDateTime
 /**
  * 统计服务契约（成员 F）。
  *
- * 口径依据《统计口径与规则草案 v0.2》：首页与看板共用同一套统计，F 定“算什么”，
+ * 口径依据《统计口径与规则 v1.0》：首页与看板共用同一套统计，F 定“算什么”，
  * 任务数据来自 E（DataSnapshot/Repository），课程侧四个数字由 B 的 CourseService 提供、
- * F 只消费不重算。下列类型均为草案 §1/§4 的落地表达，随 v0.2 生效。
+ * F 只消费不重算。下列类型均为 v1.0 §1/§4 的落地表达，随 v1.0 生效。
  */
 data class CourseStats(
     val todayLessonCount: Int = 0,
@@ -37,7 +37,7 @@ data class DueDistribution(
     val next7Days: Int = 0,
 )
 
-/** 首页与看板共用统计结果（草案 §4）。 */
+/** 首页与看板共用统计结果（v1.0 §4）。 */
 data class StatisticsUi(
     val weekTaskCount: Int = 0,
     val weekCompletedCount: Int = 0,
@@ -52,9 +52,9 @@ data class StatisticsUi(
 )
 
 /**
- * 看板规则提示（草案 §3，8 条规则的看板条目）。
+ * 看板规则提示（v1.0 §3，8 条规则的看板条目）。
  *
- * - `ruleId` 为草案 §3 表格的规则编号 1–8；`priority` 越小越靠前（5 逾期最高）；
+ * - `ruleId` 为 v1.0 §3 表格的规则编号 1–8；`priority` 越小越靠前（5 逾期最高）；
  * - `message` 为按模板渲染好的最终文案（已含任务名截断与“等 N 项”合并）；
  * - `relatedTaskIds` 为命中的任务，供合并与测试断言（同任务多条命中已合并为一条）。
  */

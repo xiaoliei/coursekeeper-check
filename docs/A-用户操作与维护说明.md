@@ -121,5 +121,5 @@
 - **课程与周次规则（B）**：`docs/课程与周次规则-v1.0.md`、`docs/B-课程与周次交接.md`、`docs/B-基础版完成报告-2026-12-04.md`
 - **任务与提醒维护（D）**：`docs/任务字段与通知规则-v1.0.md`、`docs/D-任务页交接.md`、`docs/D-提醒与通知交接.md`
 - **本地数据、迁移与恢复（E）**：`docs/E成员数据与同步交接.md`、`docs/E-基础版数据恢复与操作说明.md`、`docs/E-v3迁移与联调验收.md`
-- **统计口径、规则与性能/构建（F）**：`docs/统计口径与规则草案.md`（收齐 `docs/统计口径-v1.0-全组勾选单.md` 后更名转正为 `docs/统计口径与规则-v1.0.md`）、`docs/基础版性能基线报告.md`（引用 A 的 vivo 20 次冷启动采样 `docs/evidence/a-home-integration/2026-11-30-anomaly/cold-start-20runs.json`）、`docs/F-结项锁包与性能复测清单.md`
+- **统计口径、规则与性能/构建（F）**：`docs/统计口径与规则-v1.0.md`（2026-12-05 收齐 `docs/统计口径-v1.0-全组勾选单.md` 后由草案更名转正）、`docs/基础版性能基线报告.md`（引用 A 的 vivo 20 次冷启动采样 `docs/evidence/a-home-integration/2026-11-30-anomaly/cold-start-20runs.json`）、`docs/F-结项锁包与性能复测清单.md`
 - **全组真机验收记录**：`docs/真机测试总表.md`

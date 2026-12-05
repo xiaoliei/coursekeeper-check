@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 
 /**
  * 规则引擎测试（纯 JVM，无 Robolectric）。固定时钟 2026-11-11 10:00（周三，本周已过半），
- * 本周窗口 [2026-11-09, 2026-11-16)，与《统计口径与规则草案 v0.3》§三的判定条件一一对应。
+ * 本周窗口 [2026-11-09, 2026-11-16)，与《统计口径与规则 v1.0》§三的判定条件一一对应。
  */
 class RuleEngineTest {
 
@@ -58,7 +58,7 @@ class RuleEngineTest {
             task("done", due = now.toLocalDate().atTime(9, 0), completed = now), // 已完成不计
         ))
         assertEquals(1, notices.count { it.ruleId == 1 })
-        // 任务 a 今天 23:59 截止，同时命中规则 2，合并后两条文案都保留（草案 §3“两条文案合并展示”）。
+        // 任务 a 今天 23:59 截止，同时命中规则 2，合并后两条文案都保留（v1.0 §3“两条文案合并展示”）。
         assertEquals("今天有 1 项任务截止，记得完成：a；a将于今天 23:59 截止",
             notices.first { it.ruleId == 1 }.message)
     }
@@ -245,7 +245,7 @@ class RuleEngineTest {
             task("a", due = now.toLocalDate().atTime(23, 59)),
         ))
         assertEquals(listOf(1, 8), notices.map { it.ruleId }) // 规则 2 合并进规则 1，只出一条
-        // 两条文案都要保留（草案 §3“两条文案合并展示”），否则规则 2 的具体时刻永远看不到。
+        // 两条文案都要保留（v1.0 §3“两条文案合并展示”），否则规则 2 的具体时刻永远看不到。
         assertEquals("今天有 1 项任务截止，记得完成：a；a将于今天 23:59 截止",
             notices.first { it.ruleId == 1 }.message)
         assertEquals(listOf("a"), notices.first { it.ruleId == 1 }.relatedTaskIds)
