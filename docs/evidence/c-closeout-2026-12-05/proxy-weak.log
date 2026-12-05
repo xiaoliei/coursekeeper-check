@@ -1,0 +1,5 @@
+17:30:40 LISTEN delay=0.0
+17:30:48 CONNECT jw.stu.edu.cn:443
+17:30:49 CONNECT api.miclaw.xiaomi.net:443
+17:30:52 CONNECT my.stu.edu.cn:443
+17:31:22 CONNECT grayconfig.xiaomixiaoai.com:443

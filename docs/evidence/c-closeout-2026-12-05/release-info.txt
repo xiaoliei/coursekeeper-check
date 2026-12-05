@@ -1,0 +1,9 @@
+﻿release_apk=projects\coursekeeper-c\app\build\outputs\apk\release\app-release.apk
+size=9201898
+sha256=17AC4F93946E3F7CD50BB745CD80C7F8DFAC4BA3F1E52F28A274748C93F7DB47
+package=com.coursekeeper versionName=0.2.0
+manifest_debuggable_release=0
+manifest_debuggable_debug=1
+Signer #1 certificate SHA-256 digest: b0074d9902ad976c89ac96116b05799e289782eaa0f9c8ac059edaecf408a4a8
+sync_debug_files_before=368
+sync_debug_files_after_release_sync=368
