@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.data.SyncCoordinatorTest" tests="27" skipped="0" failures="0" errors="0" timestamp="2026-12-05T07:28:05.147Z" hostname="localhost" time="8.969">
+  <properties/>
+  <testcase name="expiredSessionClearsPreviousCountsEvenWithinThrottleWindow" classname="com.coursekeeper.data.SyncCoordinatorTest" time="6.217"/>
+  <testcase name="retriesStopAfterTwoAndOnlyFailedModuleIsFetchedNextTime" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.114"/>
+  <testcase name="eachFetchTimeoutIsBoundedAndParseFailuresNeverRetry" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.123"/>
+  <testcase name="onlyNonemptyCompleteSnapshotsCanDeleteAbsentCoursesInTheirScope" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.187"/>
+  <testcase name="cancelledFetchClearsPreviousCountsAndKeepsLastSuccess" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.122"/>
+  <testcase name="failedManualRefreshIsRetriedEvenWithRecentSuccess" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.107"/>
+  <testcase name="throttleBoundaryForcedRefreshAndSessionChecksAreIndependent" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.081"/>
+  <testcase name="switchingSchoolCannotMergeIntoExistingSchoolCache" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.058"/>
+  <testcase name="invalidBatchClearsPreviousCountsAndRollsBackAllTaskChanges" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.11"/>
+  <testcase name="unexpectedMergeFailureLogsLocationWithoutPrivateDataAndRollsBack" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.089"/>
+  <testcase name="changedRemoteFieldsIncrementVersionsAndEmptySuccessNeverClearsCache" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.099"/>
+  <testcase name="networkFailurePreservesDataAndLastSuccessfulTime" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.09"/>
+  <testcase name="conflictingRemoteIdentitiesRejectWholeModuleAndMissingIdentityIsDeferred" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.09"/>
+  <testcase name="staleCoursesAbsentFromRemoteAreRemovedOnSyncAndUserEditsSurvive" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.112"/>
+  <testcase name="staleSyncBaselineRejectsALateResponseAfterAnotherSyncCommitted" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.096"/>
+  <testcase name="lateCourseSnapshotCannotPruneCoursesCommittedAfterItsBaseline" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.09"/>
+  <testcase name="expiryWithinThrottleShowsBannerAndManualWritesStillWork" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.071"/>
+  <testcase name="manualWriteDuringNetworkRequestIsNeverOverwritten" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.082"/>
+  <testcase name="failedFetchClearsPreviousCountsWhileKeepingDataAndLastSuccess" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.097"/>
+  <testcase name="resyncAfterDeletingImportedCourseUpdatesAndInsertsTasksWhileRetainingAssociation" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.096"/>
+  <testcase name="overlappingRefreshIsCoalescedAndCancellationLeavesNoSyncingState" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.069"/>
+  <testcase name="duplicateImportsAndUnchangedRefreshKeepIdsVersionsAndSchedulesStable" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.078"/>
+  <testcase name="malformedModuleRollsBackAllRowsWhileOtherModuleCommits" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.066"/>
+  <testcase name="deletedNameLinkedCourseDoesNotBlockSchoolCompletion" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.075"/>
+  <testcase name="partialFieldsAfterCourseDeletionKeepAssociationAndCompleteTask" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.072"/>
+  <testcase name="removedStaleCourseLeavesNoTombstoneSoSchoolCanBringItBack" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.067"/>
+  <testcase name="userEditsCompletionsAndDeletedImportedTasksAreProtected" classname="com.coursekeeper.data.SyncCoordinatorTest" time="0.086"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
