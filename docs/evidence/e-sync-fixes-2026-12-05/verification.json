@@ -1,0 +1,411 @@
+{
+  "date": "2026-12-05",
+  "baseCommit": "256841147550ae94b25b9a529dd47a7b53877351",
+  "scope": "E-1: retained course association; O-1: counts per attempt; O-6: sanitized merge diagnostics",
+  "buildDirectory": "C:\\tmp\\coursekeeper-e-sync-20261205-8k1muy8s",
+  "command": ":app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --rerun-tasks --console=plain",
+  "result": "BUILD SUCCESSFUL",
+  "unitTests": {
+    "tests": 518,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": {
+    "com.coursekeeper.agent.TaskWriteToolsTest": {
+      "tests": 32,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.course.ConflictDetectorTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.course.CourseProjectionTest": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.course.CourseSelfCheckTest": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.course.CourseViewModelTest": {
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.course.HomeCourseProjectionTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.course.WeekCalculatorTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.course.WeekTextTest": {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.CourseScheduleV3Test": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.MigrationV3Test": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.MigrationV4Test": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.RepositoryTest": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.ScheduleWeeksTest": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.SchoolCourseCacheTest": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.SettingsStoreTest": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.StorageRecoveryTest": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.sync.CourseLinkerTest": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.SyncCoordinatorTest": {
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.data.TaskSubmissionSyncTest": {
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.DemoHomeGatewayTest": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.fakedata.BoundaryFixtureTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.home.HomeProjectionTest": {
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.home.HomeSyncControllerTest": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.home.HomeSyncIntegrationTest": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.home.HomeSyncLifecycleTest": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.home.HomeViewModelTest": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.home.RepositoryHomeGatewayTest": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.reminder.BootHintDecisionTest": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.reminder.BootStateStoreTest": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.reminder.ReminderContractTest": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.reminder.ReminderCoordinatorTest": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.reminder.ReminderSchedulerTest": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.CourseSyncResultTest": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.MyStuCoursePageParserTest": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.MyStuPageMergeTest": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.MyStuTaskDetailParserTest": {
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.MyStuTaskIndexParserTest": {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.MyStuTaskParserTest": {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.SchoolAdapterHolderTest": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.SchoolLoginControllerTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.SchoolLoginSheetRuleTest": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.SchoolLogoutTest": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.SchoolPageParserTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.SchoolSessionRuleTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.StuJwParserTest": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.WebViewSchoolAdapterBackfillTest": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.school.WebViewSchoolAdapterFeedVerifyTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.statistics.ChartLayoutTest": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.statistics.RuleEngineTest": {
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.statistics.StatisticsServiceTest": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.statistics.StatisticsViewModelTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.SyncFailureTextTest": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskAnomalyTest": {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskBatchDeleteTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskBatchSelectionContractTest": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskContractTest": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskViewModelAnomalyTest": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "com.coursekeeper.task.TaskViewModelTest": {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "beforeFix": {
+    "E-1": [
+      {
+        "name": "resyncAfterDeletingImportedCourseUpdatesAndInsertsTasksWhileRetainingAssociation",
+        "message": "java.lang.AssertionError: expected:<IDLE> but was:<ERROR>"
+      },
+      {
+        "name": "deletedNameLinkedCourseDoesNotBlockSchoolCompletion",
+        "message": "java.lang.AssertionError: expected:<IDLE> but was:<ERROR>"
+      }
+    ],
+    "O-1": {
+      "tests": 1,
+      "failures": 1,
+      "case": "failedFetchClearsPreviousCountsWhileKeepingDataAndLastSuccess",
+      "message": "java.lang.AssertionError: expected:<[0, 0, 0, 0]> but was:<[1, 1, 1, 1]>"
+    }
+  },
+  "sourceVerification": {
+    "matchingFileCount": 157,
+    "modifiedSourceSha256": {
+      "app/src/main/java/com/coursekeeper/data/model/Records.kt": "3dc1b38f0c8cbcb6d542e22b1be2345ab5e882f1713c0e88e7183b723a96dbed",
+      "app/src/main/java/com/coursekeeper/data/sync/SyncCoordinator.kt": "afadfb882c8d4e9d0180329c35a6e5b83a1c4ea9ea4149c3f679dc6f3d178129",
+      "app/src/main/java/com/coursekeeper/data/sync/SyncMerge.kt": "de936b56a8ae70209654d26c65a213a6cd2b5788b27bb795484e7fe094e332c8",
+      "app/src/test/java/com/coursekeeper/data/SyncCoordinatorTest.kt": "3e879cbbf7f989f9ee59238f5993342c31a8a0994d565044438c718baf36da0f"
+    }
+  },
+  "artifacts": {
+    "debugApk": {
+      "path": "C:\\tmp\\coursekeeper-e-sync-20261205-8k1muy8s\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
+      "bytes": 13711109,
+      "sha256": "00d422bf4b176627760651e1c90f624bb072e7a0fc9a93c370aa87cdee14dcba"
+    },
+    "androidTestApk": {
+      "path": "C:\\tmp\\coursekeeper-e-sync-20261205-8k1muy8s\\app\\build\\outputs\\apk\\androidTest\\debug\\app-debug-androidTest.apk",
+      "bytes": 1080746,
+      "sha256": "15e2c34530582e619a596339241f919dfc55f50264ed02df8cc9f150e87f31a7"
+    }
+  },
+  "deviceTestsRun": false,
+  "validatedCodeCommit": "c969fb3d4de2dd47d6e9cec3ab8094d4010e7d1b",
+  "prePushVerification": {
+    "date": "2026-12-05",
+    "rebasedOnto": "256841147550ae94b25b9a529dd47a7b53877351",
+    "tasksExecuted": 79,
+    "log": "C:\\tmp\\coursekeeper-e-sync-20261205-8k1muy8s\\e-prepush-validation.log"
+  }
+}
