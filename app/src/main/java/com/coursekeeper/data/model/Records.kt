@@ -99,6 +99,7 @@ data class SyncRecord(
     val lastAttemptAt: Instant? = null,
     val lastSuccessAt: Instant? = null,
     val errorCode: String? = null,
+    /** 最近一次尝试的计数；同步中/失败归零，节流跳过的模块保留上次结果。 */
     val inserted: Int = 0,
     val updated: Int = 0,
     val protectedCount: Int = 0,

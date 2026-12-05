@@ -1,5 +1,6 @@
 package com.coursekeeper.data.sync
 
+import android.util.Log
 import com.coursekeeper.data.CourseKeeperRepository
 import com.coursekeeper.data.DataError
 import com.coursekeeper.data.DataException
@@ -93,7 +94,8 @@ class SyncCoordinator(
             for (module in SyncModule.entries.filterNot { it in throttled }) {
                 val old = previous.getValue(module)
                 repository.saveSync(old.copy(schoolId = adapter.schoolId, status = SyncStatus.SYNCING,
-                    lastAttemptAt = now, errorCode = null))
+                    lastAttemptAt = now, errorCode = null,
+                    inserted = 0, updated = 0, protectedCount = 0, missingIdentity = 0))
                 when (module) {
                     SyncModule.COURSES -> handle(old, now, { adapter.fetchCourses() }) {
                         repository.mergeCourses(it.records, baseline, clock.instant(), it.completeSnapshot)
@@ -139,7 +141,13 @@ class SyncCoordinator(
             catch (error: DataException) {
                 fail(old, if (error.code == DataError.VERSION_CONFLICT) SyncFailure.VERSION_CONFLICT else SyncFailure.INVALID_DATA, at)
             }
-            catch (_: Exception) { fail(old, SyncFailure.INVALID_DATA, at) }
+            catch (error: Exception) {
+                // 仅记录异常类型与源码位置；异常正文或 SQL 可能带有课程、任务等用户数据。
+                val location = error.stackTrace.firstOrNull { it.className.startsWith("com.coursekeeper.") }
+                Log.e("SyncCoordinator", "Unexpected merge failure: module=${old.module}, " +
+                    "type=${error.javaClass.name}, at=$location")
+                fail(old, SyncFailure.INVALID_DATA, at)
+            }
         }
     }
 
@@ -164,7 +172,8 @@ class SyncCoordinator(
             SyncFailure.EXPIRED -> SyncStatus.EXPIRED
             else -> SyncStatus.ERROR
         }
-        repository.saveSync(old.copy(schoolId = adapter.schoolId, status = status, lastAttemptAt = at, errorCode = reason.name))
+        repository.saveSync(old.copy(schoolId = adapter.schoolId, status = status, lastAttemptAt = at, errorCode = reason.name,
+            inserted = 0, updated = 0, protectedCount = 0, missingIdentity = 0))
     }
 
     private suspend fun finished(throttled: Set<SyncModule>) =

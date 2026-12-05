@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
+import org.robolectric.shadows.ShadowLog
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -280,6 +281,114 @@ class SyncCoordinatorTest : DataTestBase() {
         assertEquals(2L, task.version)
     }
 
+    @Test fun failedFetchClearsPreviousCountsWhileKeepingDataAndLastSuccess() = runTest {
+        val adapter = FakeAdapter()
+        val sync = primeSuccessfulCounts(adapter)
+        val before = repository.snapshot()
+        val previous = before.syncRecords.single { it.module == SyncModule.TASKS }
+        clock.current += Duration.ofMinutes(1)
+        adapter.beforeTasks = {
+            val running = repository.snapshot().syncRecords.single { it.module == SyncModule.TASKS }
+            assertEquals(SyncStatus.SYNCING, running.status)
+            assertZeroCounts(running)
+        }
+        adapter.taskResult = ModuleResult.Failure(SyncFailure.PARSE_ERROR)
+
+        // The fake fetch reads Room on its executor; do not advance its timeout with the test clock.
+        val result = withContext(Dispatchers.Default) { sync.synchronize(true) } as SyncRunResult.Finished
+        val failed = result.summary.modules.single { it.module == SyncModule.TASKS }
+        assertEquals(SyncFailure.PARSE_ERROR.name, failed.errorCode)
+        assertEquals(SyncStatus.PARTIAL, result.summary.status)
+        assertZeroCounts(failed)
+        assertEquals(previous.lastSuccessAt, failed.lastSuccessAt)
+        assertEquals(clock.instant(), failed.lastAttemptAt)
+        assertEquals(before.tasks, repository.snapshot().tasks)
+    }
+
+    @Test fun invalidBatchClearsPreviousCountsAndRollsBackAllTaskChanges() = runTest {
+        val adapter = FakeAdapter()
+        val sync = primeSuccessfulCounts(adapter)
+        val before = repository.snapshot()
+        clock.current += Duration.ofMinutes(1)
+        adapter.taskResult = ModuleResult.Success(listOf(
+            ImportedTask("changed", draft("不能提交的批次更新")),
+            ImportedTask("invalid", draft(" ")),
+        ))
+
+        val result = sync.synchronize(true) as SyncRunResult.Finished
+        val failed = result.summary.modules.single { it.module == SyncModule.TASKS }
+        assertEquals(SyncStatus.ERROR, failed.status)
+        assertEquals(SyncFailure.INVALID_DATA.name, failed.errorCode)
+        assertZeroCounts(failed)
+        assertEquals(before.syncRecords.single { it.module == SyncModule.TASKS }.lastSuccessAt, failed.lastSuccessAt)
+        assertEquals(before.tasks, repository.snapshot().tasks)
+    }
+
+    @Test fun expiredSessionClearsPreviousCountsEvenWithinThrottleWindow() = runTest {
+        val adapter = FakeAdapter()
+        val sync = primeSuccessfulCounts(adapter)
+        val before = repository.snapshot()
+        clock.current += Duration.ofMinutes(1)
+        adapter.session = SessionState.EXPIRED
+
+        val result = sync.synchronize() as SyncRunResult.Finished
+        assertEquals(SyncStatus.EXPIRED, result.summary.status)
+        assertEquals(2, adapter.taskCalls)
+        result.summary.modules.forEach { failed ->
+            assertZeroCounts(failed)
+            assertEquals(before.syncRecords.single { it.module == failed.module }.lastSuccessAt, failed.lastSuccessAt)
+            assertEquals(clock.instant(), failed.lastAttemptAt)
+        }
+        assertEquals(before.tasks, repository.snapshot().tasks)
+    }
+
+    @Test fun cancelledFetchClearsPreviousCountsAndKeepsLastSuccess() = runTest {
+        val adapter = FakeAdapter()
+        val sync = primeSuccessfulCounts(adapter)
+        val before = repository.snapshot()
+        clock.current += Duration.ofMinutes(1)
+        val entered = CompletableDeferred<Unit>()
+        adapter.beforeTasks = { entered.complete(Unit); awaitCancellation() }
+        val running = launch { sync.synchronize(true) }
+        entered.await()
+        running.cancelAndJoin()
+
+        val after = repository.snapshot()
+        val interrupted = after.syncRecords.single { it.module == SyncModule.TASKS }
+        assertEquals(SyncStatus.ERROR, interrupted.status)
+        assertEquals(SyncFailure.INTERRUPTED.name, interrupted.errorCode)
+        assertZeroCounts(interrupted)
+        assertEquals(before.syncRecords.single { it.module == SyncModule.TASKS }.lastSuccessAt, interrupted.lastSuccessAt)
+        assertEquals(before.tasks, after.tasks)
+    }
+
+    @Test fun unexpectedMergeFailureLogsLocationWithoutPrivateDataAndRollsBack() = runTest {
+        val privateText = "private-task-marker"
+        database.openHelper.writableDatabase.execSQL("""
+            CREATE TRIGGER reject_test_task BEFORE INSERT ON tasks
+            WHEN NEW.externalId = 'blocked'
+            BEGIN SELECT RAISE(ABORT, 'private-task-marker'); END
+        """.trimIndent())
+        val adapter = FakeAdapter().apply {
+            taskResult = ModuleResult.Success(listOf(
+                ImportedTask("valid", draft()), ImportedTask("blocked", draft(privateText)),
+            ))
+        }
+        ShadowLog.clear()
+
+        val result = coordinator(adapter).synchronize() as SyncRunResult.Finished
+        val failed = result.summary.modules.single { it.module == SyncModule.TASKS }
+        assertEquals(SyncFailure.INVALID_DATA.name, failed.errorCode)
+        assertZeroCounts(failed)
+        assertTrue(repository.snapshot().tasks.isEmpty())
+        val diagnostic = ShadowLog.getLogsForTag("SyncCoordinator").single()
+        assertTrue(diagnostic.msg.contains("module=TASKS"))
+        assertTrue(diagnostic.msg.contains("type="))
+        assertTrue(diagnostic.msg.contains("com.coursekeeper."))
+        assertFalse(diagnostic.msg.contains(privateText))
+        assertNull(diagnostic.throwable)
+    }
+
     @Test fun staleCoursesAbsentFromRemoteAreRemovedOnSyncAndUserEditsSurvive() = runTest {
         val schedule = ScheduleDraft(2, 3, 4, 1, 16)
         val adapter = FakeAdapter().apply {
@@ -394,4 +503,26 @@ class SyncCoordinatorTest : DataTestBase() {
         repository.createTask(draft("网络故障仍能保存"))
         assertEquals(1, repository.snapshot().tasks.size)
     }
+
+    private suspend fun primeSuccessfulCounts(adapter: FakeAdapter): SyncCoordinator {
+        adapter.taskResult = ModuleResult.Success(listOf(
+            ImportedTask("protected", draft()), ImportedTask("changed", draft()),
+        ))
+        val sync = coordinator(adapter)
+        sync.synchronize()
+        val protected = repository.snapshot().tasks.single { it.externalId == "protected" }
+        repository.updateTask(protected.id, protected.version, draft("手动保留"))
+        adapter.taskResult = ModuleResult.Success(listOf(
+            ImportedTask("protected", draft("学校数据")), ImportedTask("changed", draft("学校更新")),
+            ImportedTask("new", draft("新增作业")), ImportedTask(null, draft("无标识作业")),
+        ))
+        val result = sync.synchronize(true) as SyncRunResult.Finished
+        val record = result.summary.modules.single { it.module == SyncModule.TASKS }
+        assertEquals(SyncStatus.IDLE, record.status)
+        assertEquals(listOf(1, 1, 1, 1), listOf(record.inserted, record.updated, record.protectedCount, record.missingIdentity))
+        return sync
+    }
+
+    private fun assertZeroCounts(record: SyncRecord) =
+        assertEquals(listOf(0, 0, 0, 0), listOf(record.inserted, record.updated, record.protectedCount, record.missingIdentity))
 }
