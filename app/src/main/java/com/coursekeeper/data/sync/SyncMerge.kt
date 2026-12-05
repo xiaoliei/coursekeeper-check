@@ -133,7 +133,8 @@ internal suspend fun CourseKeeperRepository.mergeTasks(
             // 未命中或歧义：保留旧关联（手动关联另有 manualDirty 保护），不猜。
             else -> old?.courseId
         }
-        val fields = validateTask(item.fields.copy(courseId = courseId))
+        // 删课后允许沿用任务原有关联；新增或改绑课程仍须通过存在性校验。
+        val fields = validateTask(item.fields.copy(courseId = courseId), retainedCourse = old?.courseId)
         // D v1.1: only an explicit SUBMITTED fills an unprotected SYNC task's completion.
         // Convert the sync instant using the repository's local zone, as manual completion does.
         val schoolCompletedAt = if (item.schoolSubmission == "SUBMITTED")

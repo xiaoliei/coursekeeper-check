@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.Duration
+import java.time.LocalDateTime
 
 class SyncCoordinatorTest : DataTestBase() {
     @Test fun duplicateImportsAndUnchangedRefreshKeepIdsVersionsAndSchedulesStable() = runTest {
@@ -191,7 +192,7 @@ class SyncCoordinatorTest : DataTestBase() {
         assertEquals(1, adapter.courseCalls)
     }
 
-    @Test fun resyncAfterDeletingImportedCourseRetainsItsTaskAssociation() = runTest {
+    @Test fun resyncAfterDeletingImportedCourseUpdatesAndInsertsTasksWhileRetainingAssociation() = runTest {
         val adapter = FakeAdapter().apply {
             courseResult = ModuleResult.Success(listOf(ImportedCourse("c", CourseDraft("课程"))))
             taskResult = ModuleResult.Success(listOf(ImportedTask("t", draft(), "c")))
@@ -199,10 +200,84 @@ class SyncCoordinatorTest : DataTestBase() {
         val sync = coordinator(adapter)
         sync.synchronize()
         val course = repository.snapshot().courses.single()
+        val task = repository.snapshot().tasks.single()
         repository.deleteCourse(course.id, course.version)
-        sync.synchronize(true)
-        assertTrue(repository.snapshot().courses.isEmpty())
-        assertEquals(course.id, repository.snapshot().tasks.single().courseId)
+        adapter.taskResult = ModuleResult.Success(listOf(
+            ImportedTask("t", draft("学校修改标题"), "c"),
+            ImportedTask("new", draft("新增作业"), "c"),
+        ))
+        val result = sync.synchronize(true) as SyncRunResult.Finished
+        val record = result.summary.modules.single { it.module == SyncModule.TASKS }
+        assertEquals(SyncStatus.IDLE, record.status)
+        assertNull(record.errorCode)
+        assertEquals(1, record.updated)
+        assertEquals(1, record.inserted)
+        val after = repository.snapshot()
+        assertTrue(after.courses.isEmpty())
+        val updated = after.tasks.single { it.externalId == "t" }
+        assertEquals(task.id, updated.id)
+        assertEquals("学校修改标题", updated.title)
+        assertEquals(task.version + 1, updated.version)
+        assertEquals(course.id, updated.courseId)
+        // A new task cannot inherit another task's dangling course association.
+        assertNull(after.tasks.single { it.externalId == "new" }.courseId)
+
+        val repeated = sync.synchronize(true) as SyncRunResult.Finished
+        val repeatedRecord = repeated.summary.modules.single { it.module == SyncModule.TASKS }
+        assertEquals(SyncStatus.IDLE, repeatedRecord.status)
+        assertEquals(0, repeatedRecord.inserted)
+        assertEquals(0, repeatedRecord.updated)
+        assertEquals(after.tasks, repository.snapshot().tasks)
+    }
+
+    @Test fun deletedNameLinkedCourseDoesNotBlockSchoolCompletion() = runTest {
+        val imported = ImportedTask("t", draft(), sourceCourseName = "课程")
+        val adapter = FakeAdapter().apply {
+            courseResult = ModuleResult.Success(listOf(ImportedCourse("c", CourseDraft("课程"))))
+            taskResult = ModuleResult.Success(listOf(imported))
+        }
+        val sync = coordinator(adapter)
+        sync.synchronize()
+        val before = repository.snapshot()
+        val course = before.courses.single()
+        assertEquals(course.id, before.tasks.single().courseId)
+        repository.deleteCourse(course.id, course.version)
+        adapter.taskResult = ModuleResult.Success(listOf(imported.copy(schoolSubmission = "SUBMITTED")))
+
+        val result = sync.synchronize(true) as SyncRunResult.Finished
+        val record = result.summary.modules.single { it.module == SyncModule.TASKS }
+        assertEquals(SyncStatus.IDLE, record.status)
+        assertEquals(1, record.updated)
+        val task = repository.snapshot().tasks.single()
+        assertEquals(course.id, task.courseId)
+        assertEquals(LocalDateTime.now(clock), task.completedAt)
+        assertEquals(2L, task.version)
+        assertFalse(task.manualDirty)
+    }
+
+    @Test fun partialFieldsAfterCourseDeletionKeepAssociationAndCompleteTask() = runTest {
+        val imported = ImportedTask("t", draft(), "c")
+        val adapter = FakeAdapter().apply {
+            courseResult = ModuleResult.Success(listOf(ImportedCourse("c", CourseDraft("课程"))))
+            taskResult = ModuleResult.Success(listOf(imported))
+        }
+        val sync = coordinator(adapter)
+        sync.synchronize()
+        val course = repository.snapshot().courses.single()
+        repository.deleteCourse(course.id, course.version)
+        adapter.taskResult = ModuleResult.Success(listOf(imported.copy(
+            fields = draft("来源页简写标题"), fieldsComplete = false, schoolSubmission = "SUBMITTED",
+        )))
+
+        val result = sync.synchronize(true) as SyncRunResult.Finished
+        val record = result.summary.modules.single { it.module == SyncModule.TASKS }
+        assertEquals(SyncStatus.IDLE, record.status)
+        assertEquals(1, record.updated)
+        val task = repository.snapshot().tasks.single()
+        assertEquals(course.id, task.courseId)
+        assertEquals(imported.fields.title, task.title)
+        assertEquals(LocalDateTime.now(clock), task.completedAt)
+        assertEquals(2L, task.version)
     }
 
     @Test fun staleCoursesAbsentFromRemoteAreRemovedOnSyncAndUserEditsSurvive() = runTest {
