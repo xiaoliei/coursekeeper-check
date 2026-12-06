@@ -12,3 +12,6 @@ docs/evidence/c-samples/
 
 # 真机检验截图与抓取页（含真实学号/课表/登录页），只留本机，禁止入库。
 .shots/
+
+# 本机临时验证产物（拉库、APK 副本、UI dump），禁止入库。
+out/
