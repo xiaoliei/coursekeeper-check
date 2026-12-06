@@ -1,0 +1,13 @@
+16:17:35
+    NotificationRecord(0x090c2eb9: pkg=com.coursekeeper user=UserHandle{0} id=1718965598 tag=null importance=3 key=0|com.coursekeeper|1718965598|null|10348: Notification(channel=*** shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=AUTO_CANCEL color=0x00000000 vis=PRIVATE))
+      uid=10348 userId=0
+      opPkg=com.coursekeeper
+      icon=Icon(typ=RESOURCE pkg=com.coursekeeper id=0x7f040006)
+      flags=AUTO_CANCEL
+      originalFlags=AUTO_CANCEL
+      pri=0
+      key=0|com.coursekeeper|1718965598|null|10348
+      seen=false
+      groupKey=0|com.coursekeeper|1718965598|null|10348
+      notification=
+            fullscreenIntent=null
