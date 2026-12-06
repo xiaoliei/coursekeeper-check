@@ -39,3 +39,38 @@ jobs:
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      # 正式包用固定密钥库签名（仓库 Secrets），只在 main 的 push 上构建：fork 的 PR 拿不到 Secrets。
+      # Secrets 一律经 env 传入，不直接插值进脚本。
+      - name: Assemble release APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          COURSEKEEPER_KEYSTORE_PATH: ${{ runner.temp }}/coursekeeper-release.jks
+          COURSEKEEPER_KEYSTORE_BASE64: ${{ secrets.COURSEKEEPER_KEYSTORE_BASE64 }}
+          COURSEKEEPER_KEYSTORE_PASSWORD: ${{ secrets.COURSEKEEPER_KEYSTORE_PASSWORD }}
+          COURSEKEEPER_KEY_ALIAS: ${{ secrets.COURSEKEEPER_KEY_ALIAS }}
+          COURSEKEEPER_KEY_PASSWORD: ${{ secrets.COURSEKEEPER_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            eval "value=\$COURSEKEEPER_$name"
+            if [ -z "$value" ]; then echo "::error::Secret COURSEKEEPER_$name 未配置"; exit 1; fi
+          done
+          printf '%s' "$COURSEKEEPER_KEYSTORE_BASE64" | base64 -d > "$COURSEKEEPER_KEYSTORE_PATH"
+          ./gradlew :app:testReleaseUnitTest :app:assembleRelease --stacktrace
+
+      - name: Verify release signature
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          CERTS=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk)
+          echo "$CERTS"
+          # 必须是 CourseKeeper 的正式证书，防止 Secrets 配错后带着别的钥匙放行。
+          echo "$CERTS" | grep -qi "certificate SHA-256 digest: c4511df7ba0a9a1315209b3aa6537bf5b704b31d2afb7f2c69f74b3d2bd2f218" || {
+            echo "::error::release 包签名证书不是 CourseKeeper 正式证书"; exit 1; }
+
+      - name: Upload release APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: app/build/outputs/apk/release/app-release.apk

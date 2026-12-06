@@ -1,3 +1,6 @@
+import com.android.build.api.variant.HostTestBuilder
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -24,6 +27,53 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
     sourceSets.getByName("test").resources.directories.add("schemas")
+
+    // release 签名：密钥库不入库。参数来自环境变量（CI）或 local.properties 的 keystore.*（本机，
+    // 属性文件里路径写正斜杠，口令只用 ASCII），两项都不配置时产出 app-release-unsigned.apk，
+    // 只允许用于本机验证，不可对外分发；只配一部分则直接报错，避免拼出半套配置。
+    val signingProps = Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
+    fun signingValue(envName: String, propKey: String): String? =
+        (System.getenv("COURSEKEEPER_$envName") ?: signingProps.getProperty("keystore.$propKey"))
+            ?.takeIf { it.isNotBlank() }
+    val keystorePath = signingValue("KEYSTORE_PATH", "filePath")
+    val storePassword = signingValue("KEYSTORE_PASSWORD", "password")
+    val keyAlias = signingValue("KEY_ALIAS", "keyAlias")
+    val keyPassword = signingValue("KEY_PASSWORD", "keyPassword")
+    val missingSigning = listOf(
+        "keystore.filePath / COURSEKEEPER_KEYSTORE_PATH" to keystorePath,
+        "keystore.password / COURSEKEEPER_KEYSTORE_PASSWORD" to storePassword,
+        "keystore.keyAlias / COURSEKEEPER_KEY_ALIAS" to keyAlias,
+        "keystore.keyPassword / COURSEKEEPER_KEY_PASSWORD" to keyPassword,
+    ).filter { it.second == null }.map { it.first }
+    when {
+        keystorePath == null && missingSigning.size == 4 ->
+            logger.warn("COURSEKEEPER: 未配置 release 密钥库，产出 app-release-unsigned.apk（不签名，不可对外分发）")
+        missingSigning.isNotEmpty() ->
+            throw GradleException("COURSEKEEPER: release 签名配置不完整，缺少：${missingSigning.joinToString("、")}")
+        else -> signingConfigs.create("release") {
+            storeFile = file(keystorePath!!)
+            this.storePassword = storePassword
+            this.keyAlias = keyAlias
+            this.keyPassword = keyPassword
+        }
+    }
+    buildTypes {
+        release {
+            // 混淆需另配 Room/Compose 的 keep 规则并真机验证，本期先不开。
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+}
+// release 变体默认不建单测任务；CI 在 main 上用 testReleaseUnitTest 做门禁。
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) {
+        it.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+    }
 }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 

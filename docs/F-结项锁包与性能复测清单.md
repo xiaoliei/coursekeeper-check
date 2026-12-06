@@ -63,9 +63,26 @@ export JAVA_HOME="D:/Program Files/Android/Android Studio/jbr"
 
 证据：[evidence/f-perf-baseline-2026-12-06/verification.md](evidence/f-perf-baseline-2026-12-06/verification.md)。真机冷启动未在最终包复采（A 未安排），报告已注明样本与最终包的差异。
 
-## 六、归档（锁定后一次性完成）
+## 六、release 包（2026-12-06 起对外交付以 release 包为准）
+
+- **口径**：对外交付 = CI 产出的 release 包；debug 包只用于日常联调。§五与《基础版性能基线报告》中把 CI debug 包称为「对外包」的表述是 `7353a75` 那一轮的口径，重新锁包后以本节为准并同步回填。
+- **产出**：CI 在 main 的每次 push 上额外产出 `app-release` artifact，先跑 `:app:testReleaseUnitTest` 再 `:app:assembleRelease`；固定密钥库签名、不可调试、未开混淆与资源压缩。artifact 名称不带提交号且有保留期，锁定后须及时下载归档。
+- **签名校验**：CI 用 `apksigner verify --print-certs` 校验，并自动比对证书指纹；不是正式证书则该次 CI 失败。证书 SHA-256 `c4511df7ba0a9a1315209b3aa6537bf5b704b31d2afb7f2c69f74b3d2bd2f218`（`CN=CourseKeeper`，RSA 2048，PKCS12，有效期至 2056-11-28）。
+- **密钥库**：不入库。本机备份在 F 的仓库外目录 `D:\Code\coursekeeper-release-key\`（密钥库 + 同目录的凭据文件），另存一份到离线介质；丢失后无法再覆盖升级已分发的 release 包，GitHub Secrets 中的副本无法导出。
+
+| 用途 | 配置方式 |
+| --- | --- |
+| CI | 仓库 Secrets：`COURSEKEEPER_KEYSTORE_BASE64`（`base64 -w0` 单行编码的密钥库）、`COURSEKEEPER_KEYSTORE_PASSWORD`、`COURSEKEEPER_KEY_ALIAS`、`COURSEKEEPER_KEY_PASSWORD`；经环境变量 `COURSEKEEPER_KEYSTORE_PATH` 等传入构建 |
+| 本机 | `local.properties`（已被 `.gitignore` 忽略）写 `keystore.filePath`、`keystore.password`、`keystore.keyAlias`、`keystore.keyPassword`；路径写正斜杠，口令只用 ASCII；PKCS12 的密钥口令必须等于库口令 |
+
+- **未配置或配错**：四项都没配时产出 `app-release-unsigned.apk`（不签名，装不上，只用于本机验证）；只配了一部分则配置阶段直接报错并列出缺哪几项。PR 与 fork 不构建 release。
+- **换包须知**：release 与任何 debug 包签名不同，已装 debug 包的设备必须卸载重装（会丢本地数据）；「覆盖安装保留数据」只在 release 覆盖 release 时成立。各成员回归时统一下载 CI 的 release 包，不要往测试机装本机构建的包。
+- **尚未覆盖**：仪器测试与 §三 的性能数字目前都来自 debug 包。重新锁包时性能须在 release 包上复采，报告须写明采样所用包类型。
+
+## 七、归档（锁定后一次性完成）
 
 - [x] APK 归档到结项产物目录，命名为 `coursekeeper-<versionName>-<commit短号>-debug.apk`；（`archive/coursekeeper-final/coursekeeper-0.2.0-7353a75-debug.apk`，即 CI artifact 原文件，与 §五 哈希一致）
+- [ ] release APK 归档为 `coursekeeper-<versionName>-<commit短号>-release.apk`，并在 §五 记录大小、SHA-256 与证书指纹；
 - [x] 源码快照：`git archive --format=zip -o coursekeeper-src-<commit短号>.zip <commit>`；（`archive/coursekeeper-final/coursekeeper-src-7353a75.zip`）
 - [x] 性能证据目录（JSON + 截图）随报告一起归档；（`evidence/f-perf-baseline-2026-12-06/`，含采样脚本）
 - [x] 更新 `README.md`、`docs/2026-11-30-全组未完成清单-精简收尾版.md` 的最终提交号与产物信息；
