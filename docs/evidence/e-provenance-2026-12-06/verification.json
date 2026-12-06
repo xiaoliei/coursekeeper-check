@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-06",
+  "scope": "E：完整任务同步缺失来源课程编号/名称时保留该任务旧值",
+  "baseCommit": "8a56d19de851265500d44484cfc99f7c90a71139",
+  "codeCommit": "165aa77e7b70d571b4d240544c7ddf03a2cdbc1c",
+  "reportedIssue": "docs/evidence/d-final-regression-2026-12-06/verification.md §四",
+  "buildDirectory": "C:\\tmp\\coursekeeper-e-provenance-20261206-p5y2njpm",
+  "beforeFix": {
+    "command": ".\\gradlew.bat :app:testDebugUnitTest --tests com.coursekeeper.data.TaskProvenanceSyncTest --console=plain",
+    "productionCode": "8a56d19",
+    "exitCode": 1,
+    "result": {
+      "name": "com.coursekeeper.data.TaskProvenanceSyncTest",
+      "tests": "4",
+      "failures": "3",
+      "errors": "0",
+      "skipped": "0",
+      "failure_details": [
+        {
+          "test": "laterNamedSourceRestoresMissingNameAndSubsequentNamelessSyncKeepsIt",
+          "message": "java.lang.AssertionError: expected:<0> but was:<1>"
+        },
+        {
+          "test": "namelessIndexRowsKeepStoredCourseLabelsWithoutVersionChurn",
+          "message": "java.lang.AssertionError: expected:<0> but was:<4>"
+        },
+        {
+          "test": "missingProvenanceKeepsOnlySourceFieldsWhileBusinessFieldsStillUpdate",
+          "message": "java.lang.AssertionError: expected:<38486> but was:<null>"
+        }
+      ]
+    }
+  },
+  "afterFix": {
+    "command": ".\\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --console=plain",
+    "exitCode": 0,
+    "result": {
+      "totals": {
+        "tests": 523,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": 59,
+      "relevant_suites": [
+        {
+          "name": "com.coursekeeper.data.StorageRecoveryTest",
+          "tests": "3",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.coursekeeper.data.SyncCoordinatorTest",
+          "tests": "27",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.coursekeeper.data.TaskProvenanceSyncTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        },
+        {
+          "name": "com.coursekeeper.data.TaskSubmissionSyncTest",
+          "tests": "20",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0"
+        }
+      ],
+      "failed_suites": []
+    }
+  },
+  "sourceMatch": {
+    "checkedFiles": 158,
+    "mismatches": []
+  },
+  "changedSourceSha256": {
+    "app/src/main/java/com/coursekeeper/data/sync/SyncMerge.kt": "c08d29458c337b08a6999d3d2370e6853ffd53d32aa6827aeb784147d0a9a820",
+    "app/src/main/java/com/coursekeeper/data/sync/SchoolAdapter.kt": "13789d48dea4a5c554a8a9e83d4815bec1eab99edc9ea42ea6ebf717afe55691",
+    "app/src/test/java/com/coursekeeper/data/TaskProvenanceSyncTest.kt": "590ba8515c04e37e4d5bf8c45a2262b418e1dc072d94b4be343ce49ae5aded02"
+  },
+  "localArtifacts": [
+    {
+      "path": "app/build/outputs/apk/debug/app-debug.apk",
+      "bytes": 13711109,
+      "sha256": "f307d42dafcfd299cb3a2b6cb3789898dabf0c0fcd0c8299dfcd0d2800b673d8"
+    },
+    {
+      "path": "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+      "bytes": 1080746,
+      "sha256": "15e2c34530582e619a596339241f919dfc55f50264ed02df8cc9f150e87f31a7"
+    }
+  ],
+  "deviceTestsRun": false,
+  "deliveryStatus": "代码和本地单测/构建已通过；原锁定包 7353a75 不含修复。按最终候选包回归约定，待 F 重锁并执行门禁、D 在新候选包验证重复同步保留名称。",
+  "existingNullNames": "已被旧包清空的名称需后续来源再次提供才能补回；手动修改或已完成的任务仍整条保护。"
+}
