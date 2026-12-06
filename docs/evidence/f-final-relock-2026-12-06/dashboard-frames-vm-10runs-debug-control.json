@@ -1,0 +1,497 @@
+{
+  "commit": "9fc8810",
+  "apk_sha256": "local-debug-build",
+  "device": "sdk_gphone64_x86_64",
+  "api": "37",
+  "captured_at": "2026-12-06T20:31:21+0800",
+  "params": {
+    "warmup_discarded": 2,
+    "settle_s": 3.0,
+    "capture_s": 1.2,
+    "first_frame": "max of first 5 frames after tap",
+    "frame_metric": "FrameCompleted-Vsync (IntendedVsync column reads ~0 ns on this image/AVD state; differs from 2026-12-03's FrameCompleted-IntendedVsync by at most about one vsync period)"
+  },
+  "cold": [
+    {
+      "LaunchState": "COLD",
+      "TotalTime": "2989",
+      "WaitTime": "2992",
+      "run": 3,
+      "warmup": false
+    },
+    {
+      "LaunchState": "COLD",
+      "TotalTime": "3053",
+      "WaitTime": "3066",
+      "run": 4,
+      "warmup": false
+    },
+    {
+      "LaunchState": "COLD",
+      "TotalTime": "2984",
+      "WaitTime": "2990",
+      "run": 5,
+      "warmup": false
+    },
+    {
+      "LaunchState": "COLD",
+      "TotalTime": "2922",
+      "WaitTime": "2938",
+      "run": 6,
+      "warmup": false
+    },
+    {
+      "LaunchState": "COLD",
+      "TotalTime": "2942",
+      "WaitTime": "2945",
+      "run": 7,
+      "warmup": false
+    },
+    {
+      "LaunchState": "COLD",
+      "TotalTime": "2902",
+      "WaitTime": "2905",
+      "run": 8,
+      "warmup": false
+    },
+    {
+      "LaunchState": "COLD",
+      "TotalTime": "2996",
+      "WaitTime": "3019",
+      "run": 9,
+      "warmup": false
+    },
+    {
+      "LaunchState": "COLD",
+      "TotalTime": "2955",
+      "WaitTime": "2959",
+      "run": 10,
+      "warmup": false
+    },
+    {
+      "LaunchState": "COLD",
+      "TotalTime": "2843",
+      "WaitTime": "2846",
+      "run": 11,
+      "warmup": false
+    },
+    {
+      "LaunchState": "COLD",
+      "TotalTime": "2955",
+      "WaitTime": "2958",
+      "run": 12,
+      "warmup": false
+    }
+  ],
+  "cold_summary": {
+    "count": 10,
+    "min_ms": 2843,
+    "median_ms": 2955.0,
+    "mean_ms": 2954.1,
+    "p95_ms": 3027.35,
+    "max_ms": 3053
+  },
+  "first_entry": [
+    {
+      "total_frames": 3,
+      "janky_frames": 1,
+      "janky_pct": 33.33,
+      "p50_ms": 150,
+      "p90_ms": 200,
+      "p95_ms": 200,
+      "p99_ms": 200,
+      "tap": true,
+      "frame_count": 3,
+      "first5_max_ms": 146.77,
+      "frames_med_ms": 145.31,
+      "frames_p95_ms": 146.62,
+      "frames": [
+        145.31,
+        146.77,
+        38.41
+      ]
+    },
+    {
+      "total_frames": 3,
+      "janky_frames": 2,
+      "janky_pct": 66.67,
+      "p50_ms": 150,
+      "p90_ms": 200,
+      "p95_ms": 200,
+      "p99_ms": 200,
+      "tap": true,
+      "frame_count": 3,
+      "first5_max_ms": 149.92,
+      "frames_med_ms": 137.16,
+      "frames_p95_ms": 148.64,
+      "frames": [
+        149.92,
+        137.16,
+        29.4
+      ]
+    },
+    {
+      "total_frames": 3,
+      "janky_frames": 2,
+      "janky_pct": 66.67,
+      "p50_ms": 150,
+      "p90_ms": 200,
+      "p95_ms": 200,
+      "p99_ms": 200,
+      "tap": true,
+      "frame_count": 3,
+      "first5_max_ms": 153.92,
+      "frames_med_ms": 138.15,
+      "frames_p95_ms": 152.34,
+      "frames": [
+        153.92,
+        138.15,
+        28.89
+      ]
+    },
+    {
+      "total_frames": 3,
+      "janky_frames": 1,
+      "janky_pct": 33.33,
+      "p50_ms": 150,
+      "p90_ms": 200,
+      "p95_ms": 200,
+      "p99_ms": 200,
+      "tap": true,
+      "frame_count": 3,
+      "first5_max_ms": 143.93,
+      "frames_med_ms": 142.97,
+      "frames_p95_ms": 143.83,
+      "frames": [
+        143.93,
+        142.97,
+        36.33
+      ]
+    },
+    {
+      "total_frames": 3,
+      "janky_frames": 3,
+      "janky_pct": 100.0,
+      "p50_ms": 150,
+      "p90_ms": 200,
+      "p95_ms": 200,
+      "p99_ms": 200,
+      "tap": true,
+      "frame_count": 3,
+      "first5_max_ms": 152.65,
+      "frames_med_ms": 134.29,
+      "frames_p95_ms": 150.82,
+      "frames": [
+        152.65,
+        134.29,
+        28.98
+      ]
+    },
+    {
+      "total_frames": 3,
+      "janky_frames": 2,
+      "janky_pct": 66.67,
+      "p50_ms": 150,
+      "p90_ms": 200,
+      "p95_ms": 200,
+      "p99_ms": 200,
+      "tap": true,
+      "frame_count": 3,
+      "first5_max_ms": 162.35,
+      "frames_med_ms": 149.85,
+      "frames_p95_ms": 161.1,
+      "frames": [
+        162.35,
+        149.85,
+        26.33
+      ]
+    },
+    {
+      "total_frames": 3,
+      "janky_frames": 3,
+      "janky_pct": 100.0,
+      "p50_ms": 150,
+      "p90_ms": 150,
+      "p95_ms": 150,
+      "p99_ms": 150,
+      "tap": true,
+      "frame_count": 3,
+      "first5_max_ms": 138.58,
+      "frames_med_ms": 135.22,
+      "frames_p95_ms": 138.24,
+      "frames": [
+        135.22,
+        138.58,
+        30.03
+      ]
+    },
+    {
+      "total_frames": 3,
+      "janky_frames": 2,
+      "janky_pct": 66.67,
+      "p50_ms": 150,
+      "p90_ms": 150,
+      "p95_ms": 150,
+      "p99_ms": 150,
+      "tap": true,
+      "frame_count": 3,
+      "first5_max_ms": 133.88,
+      "frames_med_ms": 130.18,
+      "frames_p95_ms": 133.51,
+      "frames": [
+        133.88,
+        130.18,
+        21.66
+      ]
+    },
+    {
+      "total_frames": 3,
+      "janky_frames": 2,
+      "janky_pct": 66.67,
+      "p50_ms": 150,
+      "p90_ms": 150,
+      "p95_ms": 150,
+      "p99_ms": 150,
+      "tap": true,
+      "frame_count": 3,
+      "first5_max_ms": 147.81,
+      "frames_med_ms": 118.72,
+      "frames_p95_ms": 144.9,
+      "frames": [
+        147.81,
+        118.72,
+        34.18
+      ]
+    },
+    {
+      "total_frames": 3,
+      "janky_frames": 2,
+      "janky_pct": 66.67,
+      "p50_ms": 150,
+      "p90_ms": 200,
+      "p95_ms": 200,
+      "p99_ms": 200,
+      "tap": true,
+      "frame_count": 3,
+      "first5_max_ms": 154.96,
+      "frames_med_ms": 137.81,
+      "frames_p95_ms": 153.24,
+      "frames": [
+        154.96,
+        137.81,
+        29.88
+      ]
+    }
+  ],
+  "back": [
+    {
+      "total_frames": 4,
+      "janky_frames": 2,
+      "janky_pct": 50.0,
+      "p50_ms": 117,
+      "p90_ms": 133,
+      "p95_ms": 133,
+      "p99_ms": 133,
+      "tap": true,
+      "frame_count": 4,
+      "first5_max_ms": 117.07,
+      "frames_med_ms": 63.33,
+      "frames_p95_ms": 116.0,
+      "frames": [
+        117.07,
+        109.97,
+        16.69,
+        3.13
+      ]
+    },
+    {
+      "total_frames": 4,
+      "janky_frames": 2,
+      "janky_pct": 50.0,
+      "p50_ms": 109,
+      "p90_ms": 117,
+      "p95_ms": 117,
+      "p99_ms": 117,
+      "tap": true,
+      "frame_count": 4,
+      "first5_max_ms": 106.1,
+      "frames_med_ms": 65.0,
+      "frames_p95_ms": 105.76,
+      "frames": [
+        106.1,
+        103.81,
+        26.2,
+        2.96
+      ]
+    },
+    {
+      "total_frames": 4,
+      "janky_frames": 2,
+      "janky_pct": 50.0,
+      "p50_ms": 129,
+      "p90_ms": 133,
+      "p95_ms": 133,
+      "p99_ms": 133,
+      "tap": true,
+      "frame_count": 4,
+      "first5_max_ms": 114.81,
+      "frames_med_ms": 62.0,
+      "frames_p95_ms": 113.82,
+      "frames": [
+        114.81,
+        108.24,
+        15.76,
+        2.89
+      ]
+    },
+    {
+      "total_frames": 4,
+      "janky_frames": 2,
+      "janky_pct": 50.0,
+      "p50_ms": 113,
+      "p90_ms": 117,
+      "p95_ms": 117,
+      "p99_ms": 117,
+      "tap": true,
+      "frame_count": 4,
+      "first5_max_ms": 108.42,
+      "frames_med_ms": 58.84,
+      "frames_p95_ms": 108.0,
+      "frames": [
+        108.42,
+        105.6,
+        12.09,
+        2.73
+      ]
+    },
+    {
+      "total_frames": 4,
+      "janky_frames": 2,
+      "janky_pct": 50.0,
+      "p50_ms": 113,
+      "p90_ms": 117,
+      "p95_ms": 117,
+      "p99_ms": 117,
+      "tap": true,
+      "frame_count": 4,
+      "first5_max_ms": 110.84,
+      "frames_med_ms": 60.11,
+      "frames_p95_ms": 110.21,
+      "frames": [
+        110.84,
+        106.65,
+        13.57,
+        2.17
+      ]
+    },
+    {
+      "total_frames": 5,
+      "janky_frames": 3,
+      "janky_pct": 60.0,
+      "p50_ms": 53,
+      "p90_ms": 133,
+      "p95_ms": 133,
+      "p99_ms": 133,
+      "tap": true,
+      "frame_count": 5,
+      "first5_max_ms": 111.87,
+      "frames_med_ms": 30.81,
+      "frames_p95_ms": 110.57,
+      "frames": [
+        111.87,
+        105.39,
+        12.37,
+        6.75,
+        30.81
+      ]
+    },
+    {
+      "total_frames": 4,
+      "janky_frames": 2,
+      "janky_pct": 50.0,
+      "p50_ms": 97,
+      "p90_ms": 117,
+      "p95_ms": 117,
+      "p99_ms": 117,
+      "tap": true,
+      "frame_count": 4,
+      "first5_max_ms": 109.59,
+      "frames_med_ms": 51.08,
+      "frames_p95_ms": 106.68,
+      "frames": [
+        109.59,
+        90.17,
+        11.99,
+        2.36
+      ]
+    },
+    {
+      "total_frames": 4,
+      "janky_frames": 2,
+      "janky_pct": 50.0,
+      "p50_ms": 113,
+      "p90_ms": 117,
+      "p95_ms": 117,
+      "p99_ms": 117,
+      "tap": true,
+      "frame_count": 4,
+      "first5_max_ms": 107.48,
+      "frames_med_ms": 57.85,
+      "frames_p95_ms": 107.09,
+      "frames": [
+        107.48,
+        104.88,
+        10.82,
+        2.21
+      ]
+    },
+    {
+      "total_frames": 4,
+      "janky_frames": 2,
+      "janky_pct": 50.0,
+      "p50_ms": 101,
+      "p90_ms": 133,
+      "p95_ms": 133,
+      "p99_ms": 133,
+      "tap": true,
+      "frame_count": 4,
+      "first5_max_ms": 115.03,
+      "frames_med_ms": 54.65,
+      "frames_p95_ms": 111.65,
+      "frames": [
+        115.03,
+        92.51,
+        16.79,
+        3.02
+      ]
+    },
+    {
+      "total_frames": 4,
+      "janky_frames": 4,
+      "janky_pct": 100.0,
+      "p50_ms": 117,
+      "p90_ms": 121,
+      "p95_ms": 121,
+      "p99_ms": 121,
+      "tap": true,
+      "frame_count": 4,
+      "first5_max_ms": 114.53,
+      "frames_med_ms": 63.24,
+      "frames_p95_ms": 113.36,
+      "frames": [
+        106.75,
+        114.53,
+        19.72,
+        16.33
+      ]
+    }
+  ],
+  "first_entry_summary": {
+    "median_ms": 148.9,
+    "p95_ms": 159.0
+  },
+  "back_summary": {
+    "median_ms": 111.4,
+    "p95_ms": 116.2
+  }
+}

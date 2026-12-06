@@ -9,7 +9,7 @@
 - 首次引导和顶部「导入」菜单保留「手动导入 Excel」「粘贴课程通知」预留入口；基础版不实现对应解析，点击提示待接入。
 - 「学校」入口接入 C 的汕头大学官方 WebView 登录（正方教务课表 + MYSTU 双模块作业）、会话检测、过期重登与退出登录（仅清 Cookie，保留本地课程与任务）；同步合并支持学校已提交自动完成（任务规则 v1.1）、`manualDirty` 保护、删除墓碑与规范化课程名自动关联（CBE-01）。
 - 首页支持下拉刷新、同步重试、前台自动同步（30 分钟节流）及模块级同步详情弹窗；异常或登录过期时不清空本地数据，不阻塞四页操作。
-- 看板已完成 8 条离线规则、压力指数与两张分布图（类型分布横向条形、截止分布 100% 堆叠条，Compose Canvas），并统一「已过截止」与「已逾期」文案口径（统计与规则文档 v1.0 已于 2026-12-05 正式生效）；性能基线已汇总（[基础版性能基线报告](docs/基础版性能基线报告.md)：真机冷启动中位 194.5 ms、P95 207 ms）。**结项锁定提交号 `7353a75`（2026-12-06）**：519 项单测 + 35 项仪器测试全通过，最终包 `coursekeeper-0.2.0-7353a75-debug.apk`（13,711,109 B（CI run 47600188525 构建），SHA-256 `a1d97335077ee9ab92be2c25e731639282985f5ca74db1f40e9c3766aff44fc4`）。
+- 看板已完成 8 条离线规则、压力指数与两张分布图（类型分布横向条形、截止分布 100% 堆叠条，Compose Canvas），并统一「已过截止」与「已逾期」文案口径（统计与规则文档 v1.0 已于 2026-12-05 正式生效）；性能基线已汇总（[基础版性能基线报告](docs/基础版性能基线报告.md)：真机冷启动中位 194.5 ms、P95 207 ms）。**结项锁定提交号 `9fc8810`（2026-12-06 晚重锁；第一轮为 `7353a75`）**：debug 与 release 两个变体各 527 项单测 + 35 项仪器测试全通过，最终包 `coursekeeper-0.2.0-9fc8810-release.apk`（9,218,282 B，CI run 47646623121 构建并用正式密钥库签名，不可调试），SHA-256 `a408f3affb2ce12205dbaf06148741af7c8d94be743321c38aa5a248f766e651`，证书 SHA-256 `c4511df7ba0a9a1315209b3aa6537bf5b704b31d2afb7f2c69f74b3d2bd2f218`。
 - D 已提前提交后期 Agent 任务写工具切片（`agent/`）及接入说明；整套 BYOK 对话 Agent 按计划在基础版结项后统一排期实施。
 - 截至 2026-11-30，最新全仓验证与真机验收记录见 [真机测试总表](docs/真机测试总表.md)、[A 异常与冷启动验收](docs/evidence/a-home-integration/2026-11-30-anomaly.md) 与 [全组精简收尾清单](docs/2026-11-30-全组未完成清单-精简收尾版.md)。
 
@@ -33,10 +33,12 @@
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest   # 先跑单元测试（门禁）
-.\gradlew.bat :app:assembleDebug       # 通过后再打调试包
+.\gradlew.bat :app:assembleDebug       # 通过后再打调试包（仅日常联调）
+.\gradlew.bat :app:assembleRelease     # 正式包：需先在 local.properties 配置 keystore.*，见 docs/F-结项锁包与性能复测清单.md §六
 ```
 
-- 调试 APK 输出在 `app/build/outputs/apk/debug/app-debug.apk`。
+- 调试 APK 输出在 `app/build/outputs/apk/debug/app-debug.apk`，签名是各机器自己的 debug 密钥。
+- 对外交付的 APK 取 main 上 CI 产出的 `app-release` artifact（固定密钥库签名，不可调试）；它与任何 debug 包签名不同，已装 debug 包的设备须卸载后才能安装。
 - JVM 测试覆盖 A 的投影、演示与接入、D 的任务交互以及 E 的数据和同步；本轮验证记录见 [A 本地联调说明](docs/A-首页真实任务接入-本地说明.md)。
 - 统一“边界假数据”素材（跨节次、单双周、非连续周、本周/下周区间两侧、截止待定等）在 `app/src/test/java/com/coursekeeper/fakedata/`，供 F 的统计/看板测试与首页投影回归复用；非连续周素材已随 E v3 启用。
 - 2026-11-17 完成第 4 周只读接入后，Temurin JDK 21 下 **290 项 JVM 测试、API 37 模拟器 21 项界面／Activity 联调测试全部通过**，应用与测试 APK 构建成功。详见 [A 第 4 周只读接入验收](docs/evidence/a-home-integration/2026-11-17-week4-safe.md)；较早的 [合并修复验收](docs/evidence/a-home-integration/2026-11-17-alignment.md) 为历史结果。
