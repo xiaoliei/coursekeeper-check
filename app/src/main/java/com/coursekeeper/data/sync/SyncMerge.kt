@@ -146,9 +146,11 @@ internal suspend fun CourseKeeperRepository.mergeTasks(
                 sourceCourseName = item.sourceCourseName))
             counts = counts.copy(inserted = counts.inserted + 1)
         } else {
+            // 索引页可能不含课程名；来源字段缺失不表示清空，继续保留该任务最近一次的值。
             val merged = old.copy(title = fields.title, type = fields.type, dueAt = fields.dueAt,
                 courseId = courseId, completedAt = schoolCompletedAt, schoolSubmission = item.schoolSubmission,
-                sourceCourseId = item.sourceCourseId, sourceCourseName = item.sourceCourseName)
+                sourceCourseId = item.sourceCourseId ?: old.sourceCourseId,
+                sourceCourseName = item.sourceCourseName ?: old.sourceCourseName)
             if (merged != old) {
                 dao.updateTask(merged.copy(version = nextVersion(old.version)))
                 counts = counts.copy(updated = counts.updated + 1)
