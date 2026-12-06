@@ -46,6 +46,68 @@ class MyStuTaskIndexParserTest {
         assertEquals("SUBMITTED", legacy.schoolSubmission)
     }
 
+    /**
+     * D 2026-12-06 最终候选包 P2：高级算法是 MYSTU 独有课，首页 feed 没有课程名，
+     * 索引页 `<title>` 只有「作业」，但面包屑的 `course/view.php` 链接带课程全名。
+     * 解析必须用它回退，否则新导入/重复导入的任务会丢来源课程名，任务卡显示「未关联课程」。
+     */
+    @Test
+    fun realAdvancedIndexSuppliesCourseNameWhenCallerHasNone() {
+        val result = parser.parseTaskIndex(
+            fixture("mystu-assign-index-advanced.html"),
+            courseId = "38282",
+            courseName = null,
+        )
+
+        assertEquals("真实索引页 4 行", 4, result.tasks.size)
+        assertEquals(
+            "面包屑课程链接的 title 作为来源课程名",
+            "[2026秋] 高级算法原理实践 廖海泳/陈银冬",
+            result.tasks.first().sourceCourseName,
+        )
+        assertTrue(
+            "同一课程的所有行都带同一个名字",
+            result.tasks.all { it.sourceCourseName == "[2026秋] 高级算法原理实践 廖海泳/陈银冬" },
+        )
+    }
+
+    @Test
+    fun explicitCourseNameStillWinsOverIndexBreadcrumb() {
+        val result = parser.parseTaskIndex(
+            fixture("mystu-assign-index-advanced.html"),
+            courseId = "38282",
+            courseName = "[2026秋] 调用方传入的名称",
+        )
+
+        assertEquals("[2026秋] 调用方传入的名称", result.tasks.first().sourceCourseName)
+    }
+
+    /** 面包屑里没有课程链接时保持 null（不拿页面标题「作业」当课程名，也不猜）。 */
+    @Test
+    fun indexWithoutCourseBreadcrumbLeavesSourceNameNull() {
+        val html = """
+            <html><body><table class="generaltable">
+              <tr><td><a href="https://my.stu.edu.cn/courses/campus/mod/assign/view.php?id=900099">无面包屑作业</a></td>
+                  <td>已提交</td></tr>
+            </table></body></html>
+        """.trimIndent()
+
+        val result = parser.parseTaskIndex(html, courseId = "1001", courseName = null)
+
+        assertNull(result.tasks.single().sourceCourseName)
+    }
+
+    @Test
+    fun blankCallerNameFallsBackToIndexBreadcrumb() {
+        val result = parser.parseTaskIndex(
+            fixture("mystu-assign-index-advanced.html"),
+            courseId = "38282",
+            courseName = "",
+        )
+
+        assertEquals("[2026秋] 高级算法原理实践 廖海泳/陈银冬", result.tasks.first().sourceCourseName)
+    }
+
     @Test
     fun sourceCourseIdentityIsCarriedForLinkerAndDedup() {
         val result = parse(fixture("mystu-assign-index.html"))

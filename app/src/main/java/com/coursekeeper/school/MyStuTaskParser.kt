@@ -39,6 +39,7 @@ class MyStuTaskParser : SchoolPageParser {
      * - 行：表格里含 `mod/assign(ment)?/view.php?id=` 链接的行，链接文本为标题，稳定 ID 取 `id=`；
      * - 列：优先按表头语义取「作业名 / 到期日期 / 提交状态」列，表头认不出时退回“行内日期+状态关键词”；
      * - 详情地址：行内 `view.php` href 一并放进 `detailUrls`，供适配器对索引页的「已提交」做详情核验；
+     * - 课程名：调用方（首页 feed）没给名字时，从面包屑的 `course/view.php` 链接回退（2026-12-06 P2）；
      * - 空页：真实页 `该课程中没有作业` 是**正常 0 条**（该课确实没新模块作业），必须与
      *   “结构变了、解析不出来”区分，否则补抓会因空页提前停止（见 [TaskParse.structureRecognized]）。
      */
@@ -46,6 +47,9 @@ class MyStuTaskParser : SchoolPageParser {
         val header = indexColumns(html)
         val tasks = mutableListOf<ImportedTask>()
         val detailUrls = LinkedHashMap<String, String>()
+        // MYSTU 独有课（不在教务课表/首页 feed）调用方没有课程名可传；索引页面包屑自带课程全名，
+        // 用它回退，新导入的任务才不会丢显示用的来源课程名（D 2026-12-06 P2）。
+        val sourceName = courseName?.takeIf { it.isNotBlank() } ?: indexCourseName(html)
         for (row in INDEX_ROW.findAll(html)) {
             val rowHtml = row.value
             val anchor = INDEX_LINK.find(rowHtml) ?: continue
@@ -68,7 +72,7 @@ class MyStuTaskParser : SchoolPageParser {
                 // 与首页一致：不猜跨系统课程关联，只透传来源课程（CBE-01 的映射在 E 的合并层）。
                 courseExternalId = null,
                 sourceCourseId = courseId,
-                sourceCourseName = courseName,
+                sourceCourseName = sourceName,
                 schoolSubmission = submissionOf(statusTextOf(cells, titleCell, header, rowHtml, anchor.value)),
             )
         }
@@ -100,6 +104,23 @@ class MyStuTaskParser : SchoolPageParser {
             val due = texts.indexOfFirst { DUE_HEADER.containsMatchIn(it) }
             val status = texts.indexOfFirst { STATUS_HEADER.containsMatchIn(it) }
             if (due >= 0 || status >= 0) return IndexColumns(due.takeIf { it >= 0 }, status.takeIf { it >= 0 })
+        }
+        return null
+    }
+
+    /**
+     * 索引页自己的课程名：`<title>` 只有「作业」，但面包屑里有一条 `course/view.php` 链接，
+     * 其 title/锚文本就是课程全名（真实页见 `mystu-assign-index-advanced.html`）。
+     * 调用方（首页 feed）没给出名字时用它回退；面包屑没有课程链接就返回 null，不猜。
+     */
+    private fun indexCourseName(html: String): String? {
+        val breadcrumb = BREADCRUMB.find(html)?.groupValues?.get(1) ?: return null
+        for (anchor in ANCHOR.findAll(breadcrumb)) {
+            val attrs = anchor.groupValues[1]
+            if (!COURSE_VIEW_HREF.containsMatchIn(attrs)) continue
+            val title = TITLE_ATTR.find(attrs)?.groupValues?.get(1)
+            val name = title ?: plainText(anchor.groupValues[2])
+            return cleanTitle(name).take(MAX_TITLE_LENGTH).takeIf { it.isNotBlank() }
         }
         return null
     }
@@ -437,6 +458,20 @@ class MyStuTaskParser : SchoolPageParser {
             """<a[^>]*href=["']([^"']*mod/assign(?:ment)?/view\.php\?id=(\d+))["'][^>]*>(.*?)</a>""",
             RegexOption.DOT_MATCHES_ALL,
         )
+        /** 索引页面包屑：`<div class="breadcrumb">…course/view.php?id=…</div>`，用于回退课程名。 */
+        val BREADCRUMB = Regex(
+            """<div[^>]*class="[^"]*breadcrumb[^"]*"[^>]*>(.*?)</div>""",
+            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
+        )
+        /** 面包屑内的链接：第 1 组是属性、第 2 组是锚内 HTML。 */
+        val ANCHOR = Regex(
+            """<a([^>]*)>(.*?)</a>""",
+            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
+        )
+        /** 判定「课程链接」而非分类链接：`course/view.php?id=` 只出现在当前课程。 */
+        val COURSE_VIEW_HREF = Regex("""course/view\.php\?id=\d+""")
+        /** 锚点 title 属性，真实页课程名在 `title` 里。 */
+        val TITLE_ATTR = Regex("""title=["']([^"']*)["']""")
 
         // ---- 课程页活动列表（兜底路径，C 2026-12-03）----
 
