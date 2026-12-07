@@ -1,0 +1,139 @@
+{
+  "capturedAt": "2026-12-07T18:11:25",
+  "device": "vivo V2505A / Android 16 / API 36",
+  "commit": "9fc8810",
+  "apk": "coursekeeper-0.2.0-9fc8810-release.apk",
+  "sha256": "a408f3affb2ce12205dbaf06148741af7c8d94be743321c38aa5a248f766e651",
+  "variant": "release",
+  "warmupDiscarded": 2,
+  "count": 20,
+  "allCold": true,
+  "minMs": 97,
+  "medianMs": 105.5,
+  "meanMs": 105.5,
+  "p90Ms": 110,
+  "p95Ms": 112,
+  "maxMs": 117,
+  "samples": [
+    {
+      "run": 1,
+      "launchState": "COLD",
+      "totalTimeMs": 106,
+      "waitTimeMs": 113
+    },
+    {
+      "run": 2,
+      "launchState": "COLD",
+      "totalTimeMs": 108,
+      "waitTimeMs": 110
+    },
+    {
+      "run": 3,
+      "launchState": "COLD",
+      "totalTimeMs": 100,
+      "waitTimeMs": 106
+    },
+    {
+      "run": 4,
+      "launchState": "COLD",
+      "totalTimeMs": 98,
+      "waitTimeMs": 102
+    },
+    {
+      "run": 5,
+      "launchState": "COLD",
+      "totalTimeMs": 106,
+      "waitTimeMs": 111
+    },
+    {
+      "run": 6,
+      "launchState": "COLD",
+      "totalTimeMs": 105,
+      "waitTimeMs": 105
+    },
+    {
+      "run": 7,
+      "launchState": "COLD",
+      "totalTimeMs": 106,
+      "waitTimeMs": 112
+    },
+    {
+      "run": 8,
+      "launchState": "COLD",
+      "totalTimeMs": 110,
+      "waitTimeMs": 114
+    },
+    {
+      "run": 9,
+      "launchState": "COLD",
+      "totalTimeMs": 99,
+      "waitTimeMs": 106
+    },
+    {
+      "run": 10,
+      "launchState": "COLD",
+      "totalTimeMs": 112,
+      "waitTimeMs": 117
+    },
+    {
+      "run": 11,
+      "launchState": "COLD",
+      "totalTimeMs": 105,
+      "waitTimeMs": 111
+    },
+    {
+      "run": 12,
+      "launchState": "COLD",
+      "totalTimeMs": 108,
+      "waitTimeMs": 112
+    },
+    {
+      "run": 13,
+      "launchState": "COLD",
+      "totalTimeMs": 107,
+      "waitTimeMs": 108
+    },
+    {
+      "run": 14,
+      "launchState": "COLD",
+      "totalTimeMs": 105,
+      "waitTimeMs": 109
+    },
+    {
+      "run": 15,
+      "launchState": "COLD",
+      "totalTimeMs": 105,
+      "waitTimeMs": 107
+    },
+    {
+      "run": 16,
+      "launchState": "COLD",
+      "totalTimeMs": 105,
+      "waitTimeMs": 110
+    },
+    {
+      "run": 17,
+      "launchState": "COLD",
+      "totalTimeMs": 103,
+      "waitTimeMs": 107
+    },
+    {
+      "run": 18,
+      "launchState": "COLD",
+      "totalTimeMs": 107,
+      "waitTimeMs": 109
+    },
+    {
+      "run": 19,
+      "launchState": "COLD",
+      "totalTimeMs": 117,
+      "waitTimeMs": 120
+    },
+    {
+      "run": 20,
+      "launchState": "COLD",
+      "totalTimeMs": 97,
+      "waitTimeMs": 103
+    }
+  ]
+}
