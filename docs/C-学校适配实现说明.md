@@ -769,5 +769,14 @@ D 的华为最终候选包回归发现：同步后 4 条高级算法任务（`30
 - **产物**：`app-debug.apk`，13,727,493 B，SHA-256 `a293ce6c6103f7cd43a870f9c116cb7d23c9b353ecaa10d4f34134f198b70786`；Gradle 9.6.0 / JVM 21.0.5 / `--offline`。
 - **安装**：`adb install -r` 返回 `Success`，`firstInstallTime` 保持 2026-11-14、数据未清；设备 `base.apk` 复算哈希与本地一致。
 - **同步**：`COURSES 0/0`、`TASKS 0/0 / protected=8`，均 `IDLE`；24 任务 / 9 课程 / 已完成 17 不变；4 条高级算法任务 `sourceCourseName` 完整、卡片无「未关联课程」；`tombstones=0`。
-- **遗留**：场景⑥ 草稿子项需账号里先有一份真实草稿；当前 0 条 `DRAFT`，待补跑。
+- **遗留**：场景⑥ 草稿子项需账号里先有一份真实草稿；当前 0 条 `DRAFT`，待补跑（已于 2026-12-07 补跑，见 §二十五）。
 - **证据**：[`docs/evidence/c-lock-verify-2026-12-06/`](evidence/c-lock-verify-2026-12-06/verification.md)。
+
+## 二十五、场景⑥ 草稿子项真机结论（2026-12-07）
+
+- **方法**：D 的两轮法——第 1 轮装 F 的 CI release（`9fc8810`，`a408f3af…`）看 UI，第 2 轮装同源码 debug（`a293ce6c…`）读字段；两轮都先在备用机（华为 TEL-AN10 / Android 10）卸载清库，再由 C 本人登录。
+- **UI 层**：同步 1 `待办 13 / 已完成 5`、同步 2 `13/7`（2 条已提交任务补判完成），「软件工程实验报告4及实验报告5」两次都在待办、无重复卡。
+- **字段层**：同步 1 `TASKS IDLE 18/0/0`、同步 2 `0/4/5`；目标作业 `schoolSubmission=DRAFT`、`completedAt=null`、`manualDirty=0`、`version=1`，两次同步一致；全库 18 任务 / 9 课程、13/5 不变。
+- **详情页**（debug 抓取的真实页，仅本机留档）：`<h3>提交草稿</h3>` 1 次、导航树「提交草稿」2 次、**「已提交」0 次**、`#userfiles` 1 次、截止 `2026年12月10日 15:45` → 判定为草稿，不触发 v1.1 自动完成。
+- **边界**：本轮账号 `manualDirty` 全 0，所以能观察到草稿被判 `DRAFT` 的过程；常用机该作业 `manualDirty=1` 会被整条保护跳过，属预期。第 1 轮完成数 5→7 与第 2 轮重建库后的 5 不一致，是首页 feed 按时间截断导致那 2 条未复现，与草稿子项无关。
+- **证据**：[`docs/evidence/c-draft-subitem-2026-12-07/`](evidence/c-draft-subitem-2026-12-07/verification.md)。
