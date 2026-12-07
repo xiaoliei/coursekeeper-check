@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.coursekeeper.agent.TaskWriteTools
 import com.coursekeeper.demo.ai.DemoAiBundle
 import com.coursekeeper.ui.ai.AgentChatScreen
 import com.coursekeeper.ui.ai.AiSettingsScreen
@@ -23,20 +24,66 @@ class AiFeatureRuntime(
     val confirmationPort: TaskWriteConfirmationPort,
 ) {
     companion object {
-        fun fromDemoBundle(bundle: DemoAiBundle = DemoAiBundle()): AiFeatureRuntime {
-            val confirmationController = TaskWriteConfirmationController(bundle.confirmationPort)
-            val settings = AiSettingsViewModel(bundle.configPort, bundle.credentialPort, bundle.probePort) { revision, enabled ->
-                bundle.sessionPort.onConfigOrEnabledChanged(revision, enabled)
+        fun fromDemoBundle(bundle: DemoAiBundle = DemoAiBundle()): AiFeatureRuntime = fromPorts(
+            configPort = bundle.configPort,
+            credentialPort = bundle.credentialPort,
+            probePort = bundle.probePort,
+            sessionPort = bundle.sessionPort,
+            confirmationPort = bundle.confirmationPort,
+        )
+
+        /**
+         * 真实接线缝（A01）：[tools] 必须来自**应用级单例** [com.coursekeeper.agent.AiWriteToolsHolder]
+         * （旋转/重建不换实例），闸门按 [seedProvider] 的当前状态播种；之后由 C 的 session 在
+         * 启用/切换会话/取消时调用 [TaskWriteConfirmationPort.invalidateAll] 更新。
+         *
+         * 真实 config / credential / probe / session 端口由 A/C/E 接线时传入；
+         * 本轮不切换生产默认（[com.coursekeeper.MainActivity] 仍走 demo）。
+         */
+        fun fromWriteTools(
+            tools: TaskWriteTools,
+            configPort: AiConfigPort,
+            credentialPort: CredentialUiPort,
+            probePort: AiProbePort,
+            sessionPort: AgentSessionPort,
+            seedProvider: AiWriteGateSeedProvider = ClosedAiWriteGateSeed,
+        ): AiFeatureRuntime = fromPorts(
+            configPort = configPort,
+            credentialPort = credentialPort,
+            probePort = probePort,
+            sessionPort = sessionPort,
+            confirmationPort = tools.gated(seedProvider.current()),
+        )
+
+        private fun fromPorts(
+            configPort: AiConfigPort,
+            credentialPort: CredentialUiPort,
+            probePort: AiProbePort,
+            sessionPort: AgentSessionPort,
+            confirmationPort: TaskWriteConfirmationPort,
+        ): AiFeatureRuntime {
+            val confirmationController = TaskWriteConfirmationController(confirmationPort)
+            val settings = AiSettingsViewModel(configPort, credentialPort, probePort) { revision, enabled ->
+                sessionPort.onConfigOrEnabledChanged(revision, enabled)
                 confirmationController.onInvalidated()
             }
-            return AiFeatureRuntime(settings, AgentChatViewModel(bundle.sessionPort, confirmationController),
-                bundle.configPort, bundle.sessionPort, bundle.confirmationPort)
+            return AiFeatureRuntime(
+                settings,
+                AgentChatViewModel(sessionPort, confirmationController),
+                configPort,
+                sessionPort,
+                confirmationPort,
+            )
         }
     }
 }
 
 /** 启动期仅持有工厂和开关快照；运行时、协程及 ViewModelStore 均延后创建。 */
-class AiFeatureHost(val isDemoMode: Boolean, private val runtimeFactory: () -> AiFeatureRuntime) {
+class AiFeatureHost(
+    val isDemoMode: Boolean,
+    private val runtimeFactory: () -> AiFeatureRuntime,
+    private val closeDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
     private val mutableEnabled = MutableStateFlow(false)
     val aiEnabled: StateFlow<Boolean> = mutableEnabled.asStateFlow()
     private var runtime: AiFeatureRuntime? = null
@@ -79,6 +126,7 @@ class AiFeatureHost(val isDemoMode: Boolean, private val runtimeFactory: () -> A
     fun close() {
         if (closed) return
         closed = true
+        val closingPort = runtime?.confirmationPort
         scope?.cancel()
         runtime?.settingsViewModel?.clearKeyDraft()
         // 手动构造的 ViewModel 也需要释放自身作用域，避免宿主销毁后继续收集。
@@ -87,6 +135,13 @@ class AiFeatureHost(val isDemoMode: Boolean, private val runtimeFactory: () -> A
         viewModels = null
         runtime = null
         mutableEnabled.value = false
+        // R11：关闭 AI 时作废全部在途预览。凭证只在内存，不 revoke 会残留到 5 分钟过期；
+        // NonCancellable 保证不被宿主的取消带走。已提交回执在 controller 状态里，不受影响。
+        if (closingPort != null) {
+            CoroutineScope(closeDispatcher).launch {
+                withContext(NonCancellable) { closingPort.invalidateAll(false, "", 0L) }
+            }
+        }
     }
 }
 

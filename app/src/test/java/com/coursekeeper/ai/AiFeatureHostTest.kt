@@ -4,6 +4,7 @@ import com.coursekeeper.agent.TaskWriteError
 import com.coursekeeper.agent.TaskWriteResult
 import com.coursekeeper.demo.ai.DemoAiBundle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -14,7 +15,24 @@ import org.junit.Test
 class AiFeatureHostTest : AiViewModelTestBase() {
     private val hosts = mutableListOf<AiFeatureHost>()
     private fun host(factory: () -> AiFeatureRuntime) = AiFeatureHost(true, factory).also { hosts += it }
+    /** close 的吊销作业跑在测试调度器上，便于确定性断言。 */
+    private fun hostOnTestDispatcher(factory: () -> AiFeatureRuntime) =
+        AiFeatureHost(true, factory, dispatcher).also { hosts += it }
     @After fun closeHosts() { hosts.forEach { it.close() } }
+
+    /** 把 demo 配置走到「已验证且启用」，后续发送才会产生确认预览。 */
+    private fun TestScope.enableDemoRuntime(runtime: AiFeatureRuntime) {
+        val settings = runtime.settingsViewModel
+        settings.setBaseUrl("https://api.example.com/v1")
+        settings.setModelName("demo")
+        settings.saveConfig(); runCurrent()
+        settings.onKeyDraftChanged("sk-demo-private-ABCD")
+        settings.saveKey(); runCurrent()
+        settings.requestProbe(AiProbeKind.CONNECTION)
+        settings.confirmConsentAndContinue(); runCurrent()
+        settings.requestProbe(AiProbeKind.TOOL_CALLING); runCurrent()
+        settings.setEnabled(true); runCurrent()
+    }
 
     @Test fun `construction does not create runtime and starts disabled`() {
         var calls = 0
@@ -95,5 +113,49 @@ class AiFeatureHostTest : AiViewModelTestBase() {
         runCurrent()
         assertTrue(bundle.configPort.config.value.revision > oldRevision)
         assertEquals(oldRevision, runtime.settingsViewModel.uiState.value.config.revision)
+    }
+
+    /** R11（A01）：关闭宿主必须作废在途预览凭证，且不产生任何写入。 */
+    @Test fun `close revokes pending preview tokens with zero writes`() = runTest(dispatcher) {
+        val bundle = DemoAiBundle()
+        val host = hostOnTestDispatcher { AiFeatureRuntime.fromDemoBundle(bundle) }
+        val runtime = host.ensureRuntime()
+        enableDemoRuntime(runtime)
+        runtime.chatViewModel.send("新建任务"); runCurrent()
+        val pending = runtime.sessionPort.state.value.pendingConfirmation!!
+
+        host.close(); runCurrent()
+
+        assertTrue(
+            "关闭后闸门拒绝确认",
+            runtime.confirmationPort.confirm(pending) is TaskConfirmOutcome.AbortedBeforeCommit,
+        )
+        assertEquals(
+            "凭证已被吊销（绕过闸门也写不进去）",
+            TaskWriteError.TOKEN_MISMATCH,
+            (bundle.taskWriteTools.confirm(pending.rawPreviewForConfirm().token) as TaskWriteResult.Failure).failure.error,
+        )
+        assertEquals("close 后 0 写入", 2, bundle.taskGateway.snapshot().tasks.size)
+    }
+
+    /** R11（A01）：已提交的回执不受 close 影响（凭证表与回执是两套状态）。 */
+    @Test fun `close keeps a committed receipt and its stored task`() = runTest(dispatcher) {
+        val bundle = DemoAiBundle()
+        val host = hostOnTestDispatcher { AiFeatureRuntime.fromDemoBundle(bundle) }
+        val runtime = host.ensureRuntime()
+        enableDemoRuntime(runtime)
+
+        runtime.chatViewModel.send("新建任务"); runCurrent()
+        runtime.chatViewModel.confirmPendingWrite(); runCurrent()
+        assertTrue(runtime.chatViewModel.uiState.value.confirmation is TaskWriteConfirmationUiState.Succeeded)
+        assertEquals(3, bundle.taskGateway.snapshot().tasks.size)
+
+        host.close(); runCurrent()
+
+        assertTrue(
+            "已提交回执保留",
+            runtime.chatViewModel.uiState.value.confirmation is TaskWriteConfirmationUiState.Succeeded,
+        )
+        assertEquals("已写入的任务不受 close 影响", 3, bundle.taskGateway.snapshot().tasks.size)
     }
 }

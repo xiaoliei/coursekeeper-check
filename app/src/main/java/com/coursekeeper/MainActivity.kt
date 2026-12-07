@@ -74,7 +74,12 @@ import kotlinx.coroutines.sync.withLock
 
 /** One application data source for Home and D's task page. */
 class HomeDataOwner(application: Application) : AndroidViewModel(application) {
-    val aiHost = AiFeatureHost(isDemoMode = true) { AiFeatureRuntime.fromDemoBundle(DemoAiBundle()) }
+    // A01：真实写入路径的接法见 AiFeatureRuntime.fromWriteTools（用 AiWriteToolsHolder 单例）；
+    // 本轮生产默认仍是 demo，不切换。
+    val aiHost = AiFeatureHost(
+        isDemoMode = true,
+        runtimeFactory = { AiFeatureRuntime.fromDemoBundle(DemoAiBundle()) },
+    )
     val data = CourseKeeperData.get(application)
     val tasks = RepositoryTaskGateway(data.repository)
     val gateway = RepositoryHomeGateway(data.repository, data.settings, viewModelScope, taskGateway=tasks)
