@@ -511,6 +511,14 @@ interface TaskWriteConfirmationPort {
 | A（刘毅） | §四 4.1–4.5 UI 窄口、§五、§七 | [x] 已起草 | 已完成与源码/GPT 联合复核，同步开工本地 UI + Fake 单测 |
 | B | §四 4.4 只读查询工具、R03/R11 | [ ] 待确认 | |
 | C | §四 4.3 调度与隔离、§四 4.5 闸门、R08/R12 | [ ] 待确认 | |
-| D | §四 4.5 写工具与确认闸门、R04 | [ ] 待确认 | |
+| D | §四 4.5 写工具与确认闸门、R04 | [x] 同意转正 | 见下方「D 复核备注」 |
 | E | §四 4.1 凭据加密与备份边界、R05/R06/R10 | [ ] 待确认 | |
 | F | §二 协议与实测模型表、§四 4.2 探测、R02/R07/R09 | [ ] 待确认 | |
+
+**D 复核备注（2026-12-07）**
+
+1. **真实 `TaskWriteTools` 单例**：需由 `CourseKeeperData` / `HomeDataOwner` 注入应用级单例；当前 `MainActivity.kt:77` 仍走 `DemoAiBundle`，`DemoAiBundle.kt:19` 自建 `TaskWriteTools`，单例尚未接。W1 确认方案，W2/W3 落地。
+2. **闸门初始状态**：`GatedTaskWriteConfirmationPort` 的 `enabled/sessionId/configRevision` 要按当前配置/会话初始化，否则应用重启后已启用 AI 的首次确认会被 `AbortedBeforeCommit`。
+3. **`AiFeatureHost.close()`**：当前只清 Key 草稿/ViewModel/scope，建议补 `invalidateAll/revokeAll`，保证关闭 AI 时 0 写入。
+4. **两条文档收口**：`TaskWriteTools.kt:206` 的 `agent-write:<token>` requestId 口径接受；`TaskWriteContract.kt:38` 的 `before == null` 注释在 A04 修正。
+5. **R04 / 停课阶段 A**：R04 复核无异议；停课阶段 A（E+B）不涉及 D，阶段 B 的 D 验收 4h 按 A 的 v1.0 排在 BYOK 后。
