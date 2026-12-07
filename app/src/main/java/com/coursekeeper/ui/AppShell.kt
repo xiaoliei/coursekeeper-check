@@ -10,9 +10,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.coursekeeper.ai.AiRoute
 import com.coursekeeper.demo.DemoScenario
 import com.coursekeeper.home.*
 import com.coursekeeper.ui.components.*
@@ -47,16 +49,21 @@ fun AppShell(
     refreshingHome: Boolean = false,
     schoolConnected: Boolean = false,
     schoolActionsEnabled: Boolean = true,
+    aiEnabled: Boolean = false,
+    onQuickDisableAi: (() -> Unit)? = null,
+    aiOverlay: (@Composable (route: AiRoute, onRouteChange: (AiRoute) -> Unit, onClose: () -> Unit) -> Unit)? = null,
 ) {
     var selected by rememberSaveable { mutableStateOf(Destination.Home) }
     var filter by rememberSaveable { mutableStateOf(TaskFilter.Pending) }
     var menu by remember { mutableStateOf(false) }
     var importMenu by remember { mutableStateOf(false) }
+    var aiRoute by remember { mutableStateOf<AiRoute?>(null) }
+    var aiMenu by remember { mutableStateOf(false) }
     var add by rememberSaveable { mutableStateOf(false) }
     var login by rememberSaveable { mutableStateOf(false) }
     var taskDetailId by rememberSaveable { mutableStateOf<String?>(null) }
     var courseDetailId by rememberSaveable { mutableStateOf<String?>(null) }
-    BackHandler(enabled=selected != Destination.Home && !add && !login && taskDetailId==null && courseDetailId==null) { selected=Destination.Home }
+    BackHandler(enabled=selected != Destination.Home && !add && !login && taskDetailId==null && courseDetailId==null && aiRoute==null) { selected=Destination.Home }
     fun goTasks(value: TaskFilter) { filter=value;onTaskFilter(value);selected=Destination.Tasks }
     // 局部函数引用（如 ::refreshHome）的 equals() 不比较捕获的 schoolConnected，
     // 空闲态快速退出在单帧内完成时会导致 HomeScreen 跳过重组并保留旧闭包（2026-11-30 真机复现）。
@@ -88,12 +95,24 @@ fun AppShell(
     // 内容区与底栏的可见条件：底栏渲染与否、提示是否需要让位都取决于它，只定义一次避免漂移。
     val contentReady = !state.onboarding && !state.loading && state.readError == null
 
+    val activeAiRoute = aiRoute
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
+        modifier=if (activeAiRoute != null && aiOverlay != null) Modifier.clearAndSetSemantics {} else Modifier,
         containerColor=KeeperBackground,
         topBar={ TopAppBar(title={ Column {
             Text("课程任务管家",fontSize=18.sp,fontWeight=FontWeight.Bold)
             Text(if(state.isDemo) "交互演示 · 2026.11.09" else state.dateLabel,fontSize=11.sp,color=KeeperMuted)
         } }, actions={ Row {
+            if (!state.isDemo && aiOverlay != null) Box {
+                TextButton(onClick={aiMenu=true}) { Text(if (aiEnabled) "AI · 开" else "AI",fontSize=12.sp) }
+                DropdownMenu(expanded=aiMenu,onDismissRequest={aiMenu=false}) {
+                    DropdownMenuItem(text={Text("AI 配置与测试")},onClick={aiMenu=false;aiRoute=AiRoute.Settings})
+                    DropdownMenuItem(text={Text("进入 AI 对话")},onClick={aiMenu=false;aiRoute=AiRoute.Chat})
+                    if (aiEnabled) DropdownMenuItem(text={Text("关闭 AI")},enabled=onQuickDisableAi != null,
+                        onClick={aiMenu=false;onQuickDisableAi?.invoke()})
+                }
+            }
             if(onImportExcel != null || onPasteCourseNotice != null) Box {
                 TextButton(onClick={importMenu=true}) { Text("导入",fontSize=12.sp) }
                 DropdownMenu(expanded=importMenu,onDismissRequest={importMenu=false}) {
@@ -176,6 +195,10 @@ fun AppShell(
             Destination.Tasks -> if (taskScreen != null) taskScreen(area) else DemoTasks(state,filter,{filter=it},onTaskToggle,{taskDetailId=it.id},area)
             Destination.Statistics -> if(statisticsScreen != null) statisticsScreen(area) else DemoStatistics(state,area)
         }
+    }
+    if (activeAiRoute != null && aiOverlay != null) Surface(Modifier.fillMaxSize(), color=KeeperBackground) {
+        aiOverlay(activeAiRoute, { aiRoute=it }, { aiRoute=null })
+    }
     }
     if(add) AddTaskDialog(onDismiss={add=false},onSubmit={draft-> add=false;onAddTask(draft)})
     if(login) {

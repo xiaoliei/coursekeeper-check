@@ -24,6 +24,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.coursekeeper.ai.AiFeatureHost
+import com.coursekeeper.ai.AiFeatureOverlay
+import com.coursekeeper.ai.AiFeatureRuntime
 import com.coursekeeper.course.CourseScreen
 import com.coursekeeper.course.CourseViewModel
 import com.coursekeeper.course.RepositoryCourseService
@@ -34,6 +37,7 @@ import com.coursekeeper.data.model.SyncStatus
 import com.coursekeeper.data.settings.AppSettings
 import com.coursekeeper.data.sync.SyncFailure
 import com.coursekeeper.data.sync.SyncRunResult
+import com.coursekeeper.demo.ai.DemoAiBundle
 import com.coursekeeper.home.*
 import com.coursekeeper.reminder.AlarmReminderScheduler
 import com.coursekeeper.reminder.BootStateStore
@@ -70,6 +74,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** One application data source for Home and D's task page. */
 class HomeDataOwner(application: Application) : AndroidViewModel(application) {
+    val aiHost = AiFeatureHost(isDemoMode = true) { AiFeatureRuntime.fromDemoBundle(DemoAiBundle()) }
     val data = CourseKeeperData.get(application)
     val tasks = RepositoryTaskGateway(data.repository)
     val gateway = RepositoryHomeGateway(data.repository, data.settings, viewModelScope, taskGateway=tasks)
@@ -124,6 +129,11 @@ class HomeDataOwner(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    override fun onCleared() {
+        aiHost.close()
+        super.onCleared()
+    }
 }
 
 /**
@@ -175,6 +185,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CourseKeeperTheme {
                 val owner: HomeDataOwner = viewModel()
+                val aiEnabled by owner.aiHost.aiEnabled.collectAsStateWithLifecycle()
                 // 退出登录要写 DataStore，用一个随界面销毁的协程作用域。
                 val scope = rememberCoroutineScope()
                 val model: HomeViewModel = viewModel(factory=remember(owner) {
@@ -331,6 +342,11 @@ class MainActivity : ComponentActivity() {
                     refreshingHome=refreshing || disconnecting,
                     schoolConnected=appSettings.schoolId != null && !disconnecting,
                     schoolActionsEnabled=!disconnecting,
+                    aiEnabled=aiEnabled,
+                    onQuickDisableAi=owner.aiHost::quickDisableAi,
+                    aiOverlay={ route, onRouteChange, onClose ->
+                        AiFeatureOverlay(owner.aiHost, route, onRouteChange, onClose)
+                    },
                     onImportExcel={showReservedEntry("手动导入 Excel")},
                     onPasteCourseNotice={showReservedEntry("粘贴课程通知")},
                     taskScreen={ modifier -> TaskScreen(
