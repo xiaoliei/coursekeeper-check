@@ -146,7 +146,10 @@ class AiFeatureHost(
     fun close() {
         if (closed) return
         closed = true
-        val closingPort = runtime?.confirmationPort
+        // 必须在 runtime = null 之前捕获：吊销时要用本次会话的三要素，而不是 false/""/0
+        //（fromPorts 传入的闸门可能与 C/E 的 session 共享、跨宿主存活，重置会把它永久关死）。
+        val closingRuntime = runtime
+        val closingState = closingRuntime?.sessionPort?.state?.value
         scope?.cancel()
         runtime?.settingsViewModel?.clearKeyDraft()
         // 手动构造的 ViewModel 也需要释放自身作用域，避免宿主销毁后继续收集。
@@ -155,12 +158,20 @@ class AiFeatureHost(
         viewModels = null
         runtime = null
         mutableEnabled.value = false
-        // R11：关闭 AI 时作废全部在途预览。凭证只在内存，不 revoke 会残留到 5 分钟过期；
-        // NonCancellable 保证不被宿主的取消带走。已提交回执在 controller 状态里，不受影响。
-        if (closingPort != null) {
+        // R11：关闭 AI 时作废全部在途预览（invalidateAll 内部 revokeAll）。
+        // **只吊销凭证、不改闸门三要素**：传当前 session 状态，避免共享 gate 被宿主关闭置为 disabled，
+        // 否则宿主重建后预览正常、点确定却恒被拦。NonCancellable 保证不被宿主的取消带走；
+        // 已提交回执在 controller 状态里，不受影响。
+        if (closingRuntime != null && closingState != null) {
             CoroutineScope(closeDispatcher).launch {
                 try {
-                    withContext(NonCancellable) { closingPort.invalidateAll(false, "", 0L) }
+                    withContext(NonCancellable) {
+                        closingRuntime.confirmationPort.invalidateAll(
+                            closingState.enabled,
+                            closingState.sessionId,
+                            closingState.configRevision,
+                        )
+                    }
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (_: Exception) {
