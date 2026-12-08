@@ -96,7 +96,8 @@ class CourseKeeperRepository(
     suspend fun deleteCourse(id: String, expectedVersion: Long, requestId: String? = null): WriteReceipt =
         write(requestId, fingerprint("deleteCourse", id, expectedVersion)) {
             val old = courseAtVersion(id, expectedVersion)
-            old.externalId?.let { dao.addTombstone(TombstoneRecord(SyncModule.COURSES, old.source, it)) }
+            // v1.1 阶段 A：学校课程由同步维护，用户删除仅允许手工课程。
+            checkData(old.source == RecordSource.MANUAL, DataError.COURSE_DELETE_FORBIDDEN)
             dao.deleteCourse(id) // Schedules cascade; tasks intentionally survive.
             WriteReceipt(id, nextVersion(old.version), true)
         }

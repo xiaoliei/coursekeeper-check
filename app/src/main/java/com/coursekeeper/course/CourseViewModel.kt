@@ -323,6 +323,7 @@ class CourseViewModel(
     private fun mapError(code: DataError): String = when (code) {
         DataError.VERSION_CONFLICT -> "内容已被修改，请刷新后重试"
         DataError.COURSE_NOT_FOUND -> "课程不存在，请刷新后重试"
+        DataError.COURSE_DELETE_FORBIDDEN -> code.userMessage
         DataError.INVALID_RECORD -> "数据格式不正确，请检查后重试"
         DataError.TASK_NOT_FOUND -> "任务不存在，请刷新后重试"
         DataError.EMPTY_TITLE -> "请填写课程名称"

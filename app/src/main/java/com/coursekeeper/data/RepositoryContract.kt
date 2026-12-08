@@ -9,6 +9,7 @@ enum class DataError(val userMessage: String) {
     TITLE_TOO_LONG("任务名称过长（≤60 字）"),
     VERSION_CONFLICT("内容已被修改，请刷新后重试"),
     COURSE_NOT_FOUND("关联的课程不存在"),
+    COURSE_DELETE_FORBIDDEN("学校同步课程不能删除"),
     INVALID_RECORD("数据格式不正确，请检查后重试"),
     REQUEST_ID_REUSED("请求编号已用于其他操作，请重新提交"),
     SYNC_IDENTITY_CONFLICT("同步结果包含冲突的标识，请重新同步"),

@@ -202,7 +202,7 @@ class SyncCoordinatorTest : DataTestBase() {
         sync.synchronize()
         val course = repository.snapshot().courses.single()
         val task = repository.snapshot().tasks.single()
-        repository.deleteCourse(course.id, course.version)
+        seedLegacyCourseDeletion(course)
         adapter.taskResult = ModuleResult.Success(listOf(
             ImportedTask("t", draft("学校修改标题"), "c"),
             ImportedTask("new", draft("新增作业"), "c"),
@@ -242,7 +242,7 @@ class SyncCoordinatorTest : DataTestBase() {
         val before = repository.snapshot()
         val course = before.courses.single()
         assertEquals(course.id, before.tasks.single().courseId)
-        repository.deleteCourse(course.id, course.version)
+        seedLegacyCourseDeletion(course)
         adapter.taskResult = ModuleResult.Success(listOf(imported.copy(schoolSubmission = "SUBMITTED")))
 
         val result = sync.synchronize(true) as SyncRunResult.Finished
@@ -265,7 +265,7 @@ class SyncCoordinatorTest : DataTestBase() {
         val sync = coordinator(adapter)
         sync.synchronize()
         val course = repository.snapshot().courses.single()
-        repository.deleteCourse(course.id, course.version)
+        seedLegacyCourseDeletion(course)
         adapter.taskResult = ModuleResult.Success(listOf(imported.copy(
             fields = draft("来源页简写标题"), fieldsComplete = false, schoolSubmission = "SUBMITTED",
         )))
@@ -408,7 +408,7 @@ class SyncCoordinatorTest : DataTestBase() {
 
         val manual = repository.createCourse(CourseDraft("手动课", schedules = listOf(schedule)))
         val linked = repository.createTask(draft("原关联任务").copy(courseId = ids.getValue("course-2").id))
-        repository.deleteCourse(ids.getValue("course-1").id, 1)
+        seedLegacyCourseDeletion(ids.getValue("course-1"))
         adapter.courseResult = ModuleResult.Success(listOf(
             ImportedCourse("course-1", CourseDraft("WEB应用技术", schedules = listOf(ScheduleDraft(4, 6, 7, 3, 18)))),
         ), completeSnapshot = true)

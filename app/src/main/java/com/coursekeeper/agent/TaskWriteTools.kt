@@ -333,7 +333,7 @@ class TaskWriteTools(
         DataError.VERSION_CONFLICT -> TaskWriteFailure(TaskWriteError.VERSION_CONFLICT, "任务已被修改，请重新预览后再确认")
         DataError.REQUEST_ID_REUSED -> TaskWriteFailure(TaskWriteError.TOKEN_MISMATCH, "确认凭证已用于其他操作")
         DataError.EMPTY_TITLE, DataError.TITLE_TOO_LONG, DataError.COURSE_NOT_FOUND,
-        DataError.INVALID_RECORD, DataError.SYNC_IDENTITY_CONFLICT ->
+        DataError.INVALID_RECORD, DataError.SYNC_IDENTITY_CONFLICT, DataError.COURSE_DELETE_FORBIDDEN ->
             TaskWriteFailure(TaskWriteError.INVALID_FIELD, code.userMessage)
     }
 

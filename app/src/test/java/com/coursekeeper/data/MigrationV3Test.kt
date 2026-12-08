@@ -48,7 +48,10 @@ class MigrationV3Test : DataTestBase() {
                 assertFalse(columns.any { it in listOf("startWeek", "endWeek", "weekPattern") })
                 assertEquals(5, sqlite.version)
                 sqlite.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
-                repo.deleteCourse("course-old", 7)
+                assertEquals(DataError.COURSE_DELETE_FORBIDDEN,
+                    (runCatching { repo.deleteCourse("course-old", 7) }.exceptionOrNull() as DataException).code)
+                // 独立验证旧 schema 升级后排课级联仍正常；公共入口已禁止删除同步课。
+                upgraded.records().deleteCourse("course-old")
                 assertTrue(repo.snapshot().schedules.isEmpty())
                 assertEquals("course-old", repo.snapshot().tasks.single().courseId)
             } finally { upgraded.close() }

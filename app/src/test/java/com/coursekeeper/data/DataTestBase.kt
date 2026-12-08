@@ -2,6 +2,7 @@ package com.coursekeeper.data
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import com.coursekeeper.data.local.CourseKeeperDatabase
 import com.coursekeeper.data.model.*
@@ -32,6 +33,13 @@ abstract class DataTestBase {
 
     protected fun draft(title: String = "课程作业") = TaskDraft(title, TaskType.HOMEWORK)
     protected fun coordinator(adapter: FakeAdapter) = SyncCoordinator(repository, adapter, clock, retryDelayMillis = 0)
+
+    /** 模拟 v1.0 已发生的删除；新版本公共入口禁止再产生这种状态。 */
+    protected suspend fun seedLegacyCourseDeletion(course: CourseRecord) = database.withTransaction {
+        database.records().addTombstone(TombstoneRecord(SyncModule.COURSES, course.source, requireNotNull(course.externalId)))
+        database.records().deleteCourse(course.id)
+        repository.changed()
+    }
 }
 
 class MutableClock(
