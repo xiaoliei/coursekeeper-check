@@ -1,0 +1,127 @@
+{
+  "date": "2026-12-08",
+  "baseCommit": "579ebed379d6bb4f50eaa8756254c9e2c0f207f0",
+  "codeCommit": "b020eb01bd82647b1d14e964767ba0ce5c9a6430",
+  "scope": "E：同步课禁删、BYOK 配置与凭据保护、应用级写工具入口及并发/恢复回归",
+  "buildDirectory": "C:\\tmp\\coursekeeper-e-byok-20261208-nd024l9b",
+  "command": ".\\gradlew.bat :app:testDebugUnitTest :app:testReleaseUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest --console=plain",
+  "exitCode": 0,
+  "verification": {
+    "sourceFiles": 182,
+    "mismatches": [],
+    "variants": {
+      "testDebugUnitTest": {
+        "suites": 68,
+        "totals": {
+          "tests": 579,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "newSuites": [
+          {
+            "name": "com.coursekeeper.data.AgentSyncIsolationTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "com.coursekeeper.data.ai.AiCredentialStoreTest",
+            "tests": "15",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "com.coursekeeper.data.CourseDeletionPolicyTest",
+            "tests": "2",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          }
+        ]
+      },
+      "testReleaseUnitTest": {
+        "suites": 68,
+        "totals": {
+          "tests": 579,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "newSuites": [
+          {
+            "name": "com.coursekeeper.data.AgentSyncIsolationTest",
+            "tests": "3",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "com.coursekeeper.data.ai.AiCredentialStoreTest",
+            "tests": "15",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          },
+          {
+            "name": "com.coursekeeper.data.CourseDeletionPolicyTest",
+            "tests": "2",
+            "failures": "0",
+            "errors": "0",
+            "skipped": "0"
+          }
+        ]
+      }
+    }
+  },
+  "changedSourceSha256": {
+    "app/src/androidTest/java/com/coursekeeper/data/ai/AndroidCredentialVaultTest.kt": "f3ca509cde909a0e57d07abf52e3f52aa608b2e7bf57dc106ed3d89aa0e2430f",
+    "app/src/main/java/com/coursekeeper/agent/TaskWriteTools.kt": "2d0651db0137217036e9018e5850e9a6f87b77a0758719ee22e04703be1fa2f3",
+    "app/src/main/java/com/coursekeeper/course/CourseViewModel.kt": "72fc1ed570e7031624bfd541a39b9e9979f13374b3cc8727cc50366994a0d837",
+    "app/src/main/java/com/coursekeeper/data/CourseKeeperData.kt": "14e24b0df97f613db85cd5ab8ca32672300b9e60d0809501d729952b1893dc9e",
+    "app/src/main/java/com/coursekeeper/data/CourseKeeperRepository.kt": "cfe5f67a1ca81fe7d563fa9e0e1b089b893000ff8cde83c63239fc90cfdabecd",
+    "app/src/main/java/com/coursekeeper/data/RepositoryContract.kt": "2ab1fb26ee3fd08b6f184dc1a46c82bf8069bedfef212bf80b97f8dd6c7a7d42",
+    "app/src/main/java/com/coursekeeper/data/ai/AiConfigPersistence.kt": "608aff3ea97f1b2b63473a7757bb75a648461213c99d6ff7b7c14ace0e5a58b5",
+    "app/src/main/java/com/coursekeeper/data/ai/AiCredentialStore.kt": "b27af302d465a98a95e24b64e79cddb8c79475c1ae43bd58fb15da16c8303764",
+    "app/src/main/java/com/coursekeeper/data/ai/CredentialVault.kt": "52160cc2c59aea4a97ca380b6be445ca29c93107444eff54b3033f023559f30a",
+    "app/src/main/java/com/coursekeeper/data/ai/ModelAuthProvider.kt": "d7771af0798dbb245eb5ce05e2f26fdd6bab136c50645cb3034d9414ca1db21e",
+    "app/src/test/java/com/coursekeeper/data/AgentSyncIsolationTest.kt": "7fbf3bbec9a09bc8d7b502e205853034ad626d640a6c1abbb93b766d4b041f8c",
+    "app/src/test/java/com/coursekeeper/data/CourseDeletionPolicyTest.kt": "b1d7ff85c445ed917bcfaf6a3045b454a57b4903285b7e694210e1a2af12a76b",
+    "app/src/test/java/com/coursekeeper/data/DataTestBase.kt": "e4c3c6170c0f85128a1eae19b7053ef6c4450175ff4dcacd58cfce8ed234fa77",
+    "app/src/test/java/com/coursekeeper/data/MigrationV3Test.kt": "2d8d2ef04adc1906375d02e197e953b9775eb395a9b0ccc3c93bb30dd4c2b05a",
+    "app/src/test/java/com/coursekeeper/data/SyncCoordinatorTest.kt": "503f4b6ce73eeb6f50f57850f8d9f516bf3b762d4802ed1f50a10605d5a2190f",
+    "app/src/test/java/com/coursekeeper/data/ai/AiCredentialStoreTest.kt": "8aa045f8fd77f39736be42344165483045b6a3cd6ee442fef37f2f0aa9b731ef"
+  },
+  "artifacts": [
+    {
+      "path": "app/build/outputs/apk/debug/app-debug.apk",
+      "bytes": 14103634,
+      "sha256": "2cb75a56851930e52d54dee2e1f1a3e552c948944a2780de7cf2cac988ebf6a0"
+    },
+    {
+      "path": "app/build/outputs/apk/release/app-release-unsigned.apk",
+      "bytes": 9341220,
+      "sha256": "cd611cfd360eeeb5f8e21412ea8dae6ef1c9a89e81da9c0e8e44868506c0ecfc"
+    },
+    {
+      "path": "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+      "bytes": 1084556,
+      "sha256": "de7f27d75d79765d5cbcd159343cf9862b9ef679d93df209374ec1c16b59ef93"
+    }
+  ],
+  "localReleaseSigned": false,
+  "deviceTests": {
+    "added": 2,
+    "class": "com.coursekeeper.data.ai.AndroidCredentialVaultTest",
+    "executed": false,
+    "reason": "adb devices -l 无连接设备；设备测试 APK 已构建"
+  },
+  "r05": "3 项真实 Room/同步/写工具交错与并发回归通过；完整模型链路联调待 A/C/F 接入",
+  "r06": "全量测试包含已有空库/正常库/边界迁移与 StorageRecoveryTest；另验证密钥清除及配置/密文恢复异常不修改业务快照；本轮 Room 仍为 v5",
+  "r10": "15 项 JVM 凭据回归通过，Preferences 重开与实际 AES-GCM 密文检查使用虚构 Key；Android Keystore 实机用例尚未执行，HTTP 路由/重定向由 F 联调",
+  "backupBoundary": "配置及密文分别位于 noBackupFilesDir/byok 下；沿用 allowBackup=false；业务 SQLite 备份不含该目录",
+  "integration": "本轮仅交付 E 真实端口与应用级写工具；MainActivity 的演示组合由 A/C/F 后续切换",
+  "historicalPendingReleaseTextPreserved": true
+}
