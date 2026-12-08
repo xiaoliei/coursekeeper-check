@@ -158,4 +158,38 @@ class AiFeatureHostTest : AiViewModelTestBase() {
         )
         assertEquals("已写入的任务不受 close 影响", 3, bundle.taskGateway.snapshot().tasks.size)
     }
+
+    /**
+     * P2（A 复核）：close 的吊销作业抛异常不能崩应用——关闭路径的清理失败不该反向崩溃；
+     * 闸门随宿主关闭，未吊销的凭证 5 分钟内自然过期。
+     */
+    @Test fun `close survives a throwing invalidation`() = runTest(dispatcher) {
+        val bundle = DemoAiBundle()
+        val throwingPort = object : TaskWriteConfirmationPort {
+            override suspend fun confirm(handle: PendingConfirmationHandle) = bundle.confirmationPort.confirm(handle)
+            override suspend fun revoke(handle: PendingConfirmationHandle) = bundle.confirmationPort.revoke(handle)
+            override suspend fun invalidateAll(newEnabled: Boolean, newSessionId: String, newConfigRevision: Long) {
+                throw IllegalStateException("模拟关闭清理失败")
+            }
+        }
+        val host = hostOnTestDispatcher {
+            AiFeatureRuntime.fromPorts(
+                configPort = bundle.configPort,
+                credentialPort = bundle.credentialPort,
+                probePort = bundle.probePort,
+                sessionPort = bundle.sessionPort,
+                confirmationPort = throwingPort,
+            )
+        }
+        val runtime = host.ensureRuntime()
+        enableDemoRuntime(runtime)
+        assertTrue(host.aiEnabled.value)
+        runtime.chatViewModel.send("新建任务"); runCurrent()
+
+        host.close(); runCurrent() // 异常被吞掉即通过；逃逸会由测试调度器判失败
+
+        assertFalse("关闭后开关归零", host.aiEnabled.value)
+        assertEquals("关闭路径不产生写入", 2, bundle.taskGateway.snapshot().tasks.size)
+        host.close() // 幂等，不重复清理
+    }
 }

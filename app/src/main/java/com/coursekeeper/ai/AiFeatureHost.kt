@@ -33,9 +33,11 @@ class AiFeatureRuntime(
         )
 
         /**
-         * 真实接线缝（A01）：[tools] 必须来自**应用级单例** `CourseKeeperData.taskWriteTools`
-         * （E 持有，`by lazy`；旋转/重建不换实例），闸门按 [seedProvider] 的当前状态播种；之后由
-         * C 的 session 在启用/切换会话/取消时调用 [TaskWriteConfirmationPort.invalidateAll] 更新。
+         * 真实接线便捷入口（A01）：[tools] 必须来自**应用级单例** `CourseKeeperData.taskWriteTools`
+         * （E 持有，`by lazy`；旋转/重建不换实例），闸门按 [seedProvider] 的当前状态播种。
+         *
+         * 注意：本入口在内部新建闸门，**调用方拿不到同一个 [TaskWriteConfirmationPort]**；
+         * 若 C/E 的 session 需要在切会话/取消时调用 `invalidateAll`，请改用 [fromPorts] 并共享外部闸门。
          *
          * 真实 config / credential / probe / session 端口由 A/C/E 接线时传入；
          * 本轮不切换生产默认（[com.coursekeeper.MainActivity] 仍走 demo）。
@@ -55,7 +57,25 @@ class AiFeatureRuntime(
             confirmationPort = tools.gated(seedProvider.current()),
         )
 
-        private fun fromPorts(
+        /**
+         * 通用装配（A01 共享闸门口径，public 供真实接线）。
+         *
+         * 需要**运行期作废在途预览**的接线（C 的 session：切会话/取消/关闭 AI）必须自己持有闸门，
+         * 让 session 与 runtime 共用同一个 [TaskWriteConfirmationPort]：
+         *
+         * ```
+         * val gate = CourseKeeperData.taskWriteTools.gated(seed)
+         * val runtime = AiFeatureRuntime.fromPorts(
+         *     configPort = ..., credentialPort = ..., probePort = ..., sessionPort = session,
+         *     confirmationPort = gate,
+         * )
+         * // session 内部在切会话/取消时调用 gate.invalidateAll(enabled, newSessionId, revision)
+         * ```
+         *
+         * [fromWriteTools] 是"无运行期作废需求"的便捷入口（内部自建闸门，外部拿不到）；
+         * demo 工厂 [fromDemoBundle] 也复用本方法，行为不变。
+         */
+        fun fromPorts(
             configPort: AiConfigPort,
             credentialPort: CredentialUiPort,
             probePort: AiProbePort,
@@ -139,7 +159,13 @@ class AiFeatureHost(
         // NonCancellable 保证不被宿主的取消带走。已提交回执在 controller 状态里，不受影响。
         if (closingPort != null) {
             CoroutineScope(closeDispatcher).launch {
-                withContext(NonCancellable) { closingPort.invalidateAll(false, "", 0L) }
+                try {
+                    withContext(NonCancellable) { closingPort.invalidateAll(false, "", 0L) }
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    // 关闭路径的清理失败不能反过来崩应用：闸门随宿主关闭，凭证 5 分钟内自然过期。
+                }
             }
         }
     }

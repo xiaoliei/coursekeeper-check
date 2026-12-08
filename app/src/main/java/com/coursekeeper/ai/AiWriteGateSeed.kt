@@ -6,7 +6,8 @@ import com.coursekeeper.agent.TaskWriteTools
  * R08 确认闸门的初始状态（A01 §7.3，D 已勾选转正）。
  *
  * 三个字段分别由谁提供（接线时必须按此传，缺一个都不能放开写入）：
- * - [enabled]：**A** 的配置层——只有当前 revision 通过连接与工具能力验证、且用户启用 AI 后才为 true；
+ * - [enabled]：**存储**归 E 的 [AiConfigPort]；**A** 的配置页负责启用开关与连接/工具能力验证，
+ *   只有当前 revision 通过验证且用户启用后才为 true；
  * - [sessionId]：**C** 的 AgentRuntime——每次新会话、取消当前运行都必须变化；
  * - [configRevision]：**E** 的配置存储——与 `AiConfigSnapshot.revision` 同源，保存配置即递增。
  *

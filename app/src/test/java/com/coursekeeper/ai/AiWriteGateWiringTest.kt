@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -120,6 +121,35 @@ class AiWriteGateWiringTest : AiViewModelTestBase() {
 
         assertTrue(outcome is TaskConfirmOutcome.AbortedBeforeCommit)
         assertEquals(2, bundle.taskGateway.snapshot().tasks.size)
+    }
+
+    /**
+     * P1（A 复核）：`fromPorts` 必须是公共装配入口，让 session 与 runtime 共享**同一个**闸门实例——
+     * `fromWriteTools` 内部自建闸门，session 侧拿不到、无法在切会话/取消时 `invalidateAll`。
+     */
+    @Test
+    fun `fromPorts shares the external gate with the runtime`() = runTest(dispatcher) {
+        val bundle = DemoAiBundle()
+        val gate = bundle.taskWriteTools.gated(
+            AiWriteGateSeed(enabled = true, sessionId = "session-1", configRevision = 3),
+        )
+        val runtime = AiFeatureRuntime.fromPorts(
+            configPort = bundle.configPort,
+            credentialPort = bundle.credentialPort,
+            probePort = bundle.probePort,
+            sessionPort = bundle.sessionPort,
+            confirmationPort = gate,
+        )
+        assertSame("runtime 必须复用外部闸门，session 侧才能作废", gate, runtime.confirmationPort)
+
+        val preview = ready(bundle.taskWriteTools.previewCreate(TaskDraft("共享闸门", TaskType.HOMEWORK)))
+        val pending = PendingConfirmationHandle(preview, "session-1", 3)
+
+        // session 侧切换会话：同一个 gate 作废后，runtime 的确认入口必须立刻拒绝。
+        gate.invalidateAll(false, "session-2", 4)
+
+        assertTrue(runtime.confirmationPort.confirm(pending) is TaskConfirmOutcome.AbortedBeforeCommit)
+        assertEquals("切换会话后 0 写入", 2, bundle.taskGateway.snapshot().tasks.size)
     }
 
     /** 脱敏口径（与既有 TaskWriteConfirmationControllerTest 同源）：句柄文本不含 token。 */
