@@ -74,7 +74,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** One application data source for Home and D's task page. */
 class HomeDataOwner(application: Application) : AndroidViewModel(application) {
-    // A01：真实写入路径的接法见 AiFeatureRuntime.fromWriteTools（用 AiWriteToolsHolder 单例）；
+    // A01：真实写入路径的接法见 AiFeatureRuntime.fromWriteTools（tools 传 CourseKeeperData.taskWriteTools）；
     // 本轮生产默认仍是 demo，不切换。
     val aiHost = AiFeatureHost(
         isDemoMode = true,

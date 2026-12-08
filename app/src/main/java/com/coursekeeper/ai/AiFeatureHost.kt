@@ -33,9 +33,9 @@ class AiFeatureRuntime(
         )
 
         /**
-         * 真实接线缝（A01）：[tools] 必须来自**应用级单例** [com.coursekeeper.agent.AiWriteToolsHolder]
-         * （旋转/重建不换实例），闸门按 [seedProvider] 的当前状态播种；之后由 C 的 session 在
-         * 启用/切换会话/取消时调用 [TaskWriteConfirmationPort.invalidateAll] 更新。
+         * 真实接线缝（A01）：[tools] 必须来自**应用级单例** `CourseKeeperData.taskWriteTools`
+         * （E 持有，`by lazy`；旋转/重建不换实例），闸门按 [seedProvider] 的当前状态播种；之后由
+         * C 的 session 在启用/切换会话/取消时调用 [TaskWriteConfirmationPort.invalidateAll] 更新。
          *
          * 真实 config / credential / probe / session 端口由 A/C/E 接线时传入；
          * 本轮不切换生产默认（[com.coursekeeper.MainActivity] 仍走 demo）。
