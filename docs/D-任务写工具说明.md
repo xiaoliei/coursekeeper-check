@@ -1,7 +1,7 @@
 # D-任务写工具说明（A03 接入文档）
 
-- **提供**：成员 D　|　**日期**：2026-11-29　|　**读者**：A（配置页/确认 UI）、C（AgentRuntime 调度层）
-- **范围**：`app/src/main/java/com/coursekeeper/agent/` 包（A03 两轮交付：`3661d81` 切片 + `7d2d359` 接线前置，双路质检无 P0/P1/P2）。
+- **提供**：成员 D　|　**日期**：2026-12-08（基线 `9cfe4e9`，已含 A01 W1）　|　**读者**：A（配置页/确认 UI）、C（AgentRuntime 调度层）
+- **范围**：`agent/` 写工具（A03：`3661d81` 切片 + `7d2d359` 接线前置）+ `ai/` 确认闸门与应用级单例接线（A01 W1，main `9cfe4e9`）。
 - **口径声明**：参数名/类型/required/nullable/错误码映射的**单一事实源是 `TaskWriteWire`**（纯 Kotlin 常量，有防漂移测试）。本文是它的成文解读；若将来文档与代码不一致，以 `TaskWriteWire` 为准并回来改本文。
 - **本文不是设计文档**：不解释为什么这么设计（见 `跨对话交接/2026-11-25-A03写入工具/进度.md` 与质检记录），只讲"接入者怎么用、哪些事不能做"。
 
@@ -75,7 +75,7 @@
 
 ## 五、成功回执与错误码
 
-**回执** `WriteReceipt`（`RepositoryContract.kt:27`）：
+**回执** `WriteReceipt`（`data/RepositoryContract.kt:28`）：
 
 | 字段 | 含义 |
 |---|---|
@@ -145,20 +145,56 @@ TaskWriteResult：Success(WriteReceipt) | Failure(TaskWriteFailure)
 
 1. **模型工具只注册 `preview*`；`confirm` 不得注册为模型工具**。confirm 接收裸 token——模型一旦能调它，就能自己确认自己的预览，"用户确认"形同虚设。给模型的预览数据只能是 `preview.toModelView()` 的结果（`TaskWriteModelView`，仅 tool/target/changes/risks 四字段，无 token/有效期/绑定，`TaskWriteContract.kt:91-104`）。
 2. **不得把 `TaskWritePreview`（更别提 `TaskWritePreviewResult.Ready`）原样序列化、写日志或透传给模型**——data class 的 `toString()` 会带出 token。包内当前无任何 Log/println/@Serializable（质检核实）；泄漏点只会出现在接线层。
-3. **`TaskWriteTools` 必须应用级单例**（建议 `CourseKeeperData` 持有——**目前尚无包外持有者**，接线时必须落实）。凭证只存实例内存：旋转重建/每页新建实例 → 屏上凭证全失效，confirm 恒 `token_invalid`。
+3. **`TaskWriteTools` 必须应用级单例——已由 E 的 `CourseKeeperData.taskWriteTools`（`by lazy`）持有**（A01 W1 落地）。接线直接传该属性；**禁止在 Composable / runtime factory 里另建** `TaskWriteTools`。凭证只存实例内存：旋转重建/每页新建实例 → 屏上凭证全失效，confirm 恒 `token_invalid`。
 4. **解码层必须强制 `required=true` 的"缺参 ≠ null"**：缺参报参数错误，不得静默映射为 null——否则等于替用户清空字段。即便解码层失守，仍有 `after=null` + 风险文案 + 确认框三道兜底，不会**静默**落库，但红线本身不能省。
 5. **`expectedVersion` 的来源**：只接 B 的只读查询返回的 `id`+`version`（见 §一前提，Q-6）。调度层不得自行记忆/猜测版本。
 
-## 八、凭证生命周期
+## 八、凭证生命周期与 R08 闸门
 
 | 事件 | 行为 |
 |---|---|
-| 关闭 AI / 切换会话（R08/R11） | 接线层调 `revokeAll()`，作废全部在途预览 |
+| 关闭 AI / 切换会话（R08/R11） | 经 `TaskWriteConfirmationPort.invalidateAll(当前三要素)`：更新闸门三要素并 `tools.revokeAll()`，作废全部在途预览 |
 | 撤销单张预览 | `revoke(token): Boolean`——true=撤到；false=已使用/已过期/不存在（三种情况后续 confirm 都是 `token_invalid`，调用方无需区分） |
 | 进程死亡 | 等价 `revokeAll()`：凭证不落盘，重启后 confirm 一律 `token_invalid`，模型需重新预览（无数据风险，只是交互重来） |
 | 预览后任务被外部改动/删除 | 无需撤销：confirm 时由版本校验（`version_conflict`）/存在性检查（`task_not_found`）兜底，已测 |
 
 `revoke`/`revokeAll` 与预览/确认共用同一把锁，无"先检查后行动"窗口（质检核实）。
+
+### R08 闸门（A01 W1 落地的确认入口）
+
+`TaskWriteConfirmationPort`（`ai/AiUiContract.kt`）三个方法：
+
+- `confirm(handle)`：handle 的 `sessionId`/`configRevision` 与闸门当前三要素不一致、或闸门关闭 → `AbortedBeforeCommit`（不写库）；
+- `revoke(handle)`：撤单张在途预览；
+- `invalidateAll(newEnabled, newSessionId, newConfigRevision)`：更新三要素并 `tools.revokeAll()`。
+
+`GatedTaskWriteConfirmationPort`（`ai/GatedTaskWriteConfirmationPort.kt`）实现要点：
+
+- `commitMutex` 线性化"确认 vs 关闭/切会话"——先取锁且校验通过的确认允许完成，后到的 `invalidateAll` 等这笔提交结束；
+- 三要素校验通过后的写库包在 `NonCancellable` 里，宿主取消不会留下半写；
+- 只把 `TaskWriteResult` 映射成 UI 结果，不透传存储异常。
+
+`AiWriteGateSeed(enabled, sessionId, configRevision)`（`ai/AiWriteGateSeed.kt`）是闸门初始状态：
+
+- `enabled` 的**存储**归 E 的 `AiConfigPort`，A 的配置页负责启用开关与连接/工具能力验证；
+- `sessionId` 由 C 的 session 每次新会话/取消时变化，并调用 `invalidateAll`；
+- `configRevision` 与 `AiConfigSnapshot.revision` 同源。
+
+**真实接线（需要运行期作废，如 C 的 session）**：
+
+```kotlin
+val gate = CourseKeeperData.taskWriteTools.gated(seed)   // seed = AiWriteGateSeed(...)
+// session 持有 gate；切会话/取消时调 gate.invalidateAll(enabled, newSessionId, revision)
+val runtime = AiFeatureRuntime.fromPorts(
+    configPort = ..., credentialPort = ..., probePort = ...,
+    sessionPort = session,
+    confirmationPort = gate,        // 同一实例：session 与 runtime 共享
+)
+```
+
+`AiFeatureRuntime.fromWriteTools(tools, ...)` 是便捷入口（内部自建闸门，外部拿不到实例），**仅限"无运行期作废需求"的接线**。
+
+`AiFeatureHost.close()`：用**当前 session 三要素**调 `invalidateAll`——只吊销在途凭证、**不重置闸门三要素**（否则共享 gate 会被宿主关闭永久关死）；清理异常不崩应用（凭证 5 分钟自然过期），已提交回执不受影响。
 
 ## 九、已知限制与边界
 
@@ -172,7 +208,7 @@ TaskWriteResult：Success(WriteReceipt) | Failure(TaskWriteFailure)
 | 6 | `Ready.toString()` 会展开 token | 无机械防护（质检 R-4）；红线②是唯一防线，接线层做日志时自查 |
 | 7 | delete 工具不做 | 墓碑语义另议，勿在 A03 范围内自造 |
 | 8 | 并发压测未做 | 凭证层 synchronized + 原子取出，质检核过锁面（5 个访问点同锁、无跨挂起点持锁）；但多线程压测未跑 |
-| 9 | `before==null` 只在 create 出现 | update 从无值到有值产出占位文本（"截止待定"/"未关联"），不是 null（质检 R-1，KDoc 括注待 A04 修） |
+| 9 | `before==null` 只在 create 出现 | update 从无值到有值产出占位文本（"截止待定"/"未关联"），不是 null（质检 R-1；`TaskWriteChange` KDoc 已同步） |
 
 ## 十、读者自测（读完后应能不看源码回答）
 
@@ -195,18 +231,22 @@ TaskWriteResult：Success(WriteReceipt) | Failure(TaskWriteFailure)
 | TTL 5 分钟 | `TaskWriteTools.kt:351`（`5L*60*1000`）；测试 `token expires after five minutes` |
 | ≤64 条/内存/淘汰 | `TaskWriteTools.kt:352`；测试 `revokeAll invalidates every pending confirmation`（作废后新预览照常） |
 | requestId=`agent-write:`+token、重放返回原回执 | `TaskWriteTools.kt:353,206`；`data/CourseKeeperRepository.kt:175-181`；测试 `repeating the same confirmation never writes twice` |
-| 绑定四元组、不符不消耗凭证 | `TaskWriteContract.kt:52-57`；测试 `same token cannot be used against another task` / `... different change fingerprint` |
-| 模型视图四字段、toModelView | `TaskWriteContract.kt:91-104`；测试 `model view strips token expiry and binding` |
-| confirm 仅确认 UI 调用（红线） | `TaskWriteContract.kt:84-90` 与 `TaskWriteTools.kt:28-29`（Q-1 KDoc）；质检 Q-1（`2026-11-25-A03写入工具/进度.md` §七之二） |
-| 单实例要求、尚无包外持有者 | `TaskWriteTools.kt:15-17`（Q-3 KDoc）；全仓 grep `TaskWriteTools` 无 agent/ 外引用 |
+| 绑定四元组、不符不消耗凭证 | `TaskWriteContract` 的 `TaskWriteBinding`；测试 `same token cannot be used against another task` / `... different change fingerprint` |
+| 模型视图四字段、toModelView | `TaskWriteContract` 的 `TaskWriteModelView` / `TaskWritePreview.toModelView()`；测试 `model view strips token expiry and binding` |
+| confirm 仅确认 UI 调用（红线） | `TaskWriteContract` 的 `TaskWriteModelView` KDoc「接线红线」与 `TaskWriteTools` 类 KDoc；质检 Q-1（`2026-11-25-A03写入工具/进度.md` §七之二） |
+| 应用级单例（已由 E 持有） | `data/CourseKeeperData.kt:20`：`val taskWriteTools: TaskWriteTools by lazy { TaskWriteTools(RepositoryTaskWriteGateway(repository)) }`；`TaskWriteTools` 类 KDoc 的单实例要求不变；测试 `AiWriteToolsSingletonTest`（进程单例 + 凭证跨重建） |
 | 缺参≠null（解码层红线） | `TaskWriteWire.kt:12` 与对象 KDoc；`2026-11-25-A03接线前置/进度.md` §九"给 C 的集成红线" |
 | 全量替换语义+风险文案原文 | `TaskWriteTools.kt:100-115`；测试 `clearing the due date ...` / `detaching the course ...` |
 | 槽位提示三档 | `TaskWriteTools.kt:285-291`（调 `reminder/ReminderContract.kt:14` `reminderSlots`） |
-| `after=null`/`before=null` 语义 | `TaskWriteContract.kt:37-41`；测试 `clearing/detaching ... emits a null after`；R-1 见 `2026-11-25-A03接线前置/进度.md` §九 |
+| `after=null`/`before=null` 语义 | `TaskWriteContract` 的 `TaskWriteChange` KDoc；测试 `clearing/detaching ... emits a null after`；R-1 见 `2026-11-25-A03接线前置/进度.md` §九 |
 | revoke/revokeAll 语义与触发 | `TaskWriteTools.kt:219-228`；测试 `revoke ...` / `revokeAll ...`；R08/R11 |
+| R08 闸门契约 | `ai/AiUiContract.kt` 的 `TaskWriteConfirmationPort`（`confirm/revoke/invalidateAll`）与 `TaskConfirmOutcome` |
+| 闸门实现（线性化 / NonCancellable） | `ai/GatedTaskWriteConfirmationPort.kt`：`commitMutex` 线性化、三要素校验、写库包 `NonCancellable` |
+| 闸门播种与共享构造 | `ai/AiWriteGateSeed.kt`：`AiWriteGateSeed` / `AiWriteGateSeedProvider` / `ClosedAiWriteGateSeed` / `TaskWriteTools.gated(seed)` |
+| runtime 装配与 close 语义 | `ai/AiFeatureHost.kt`：`AiFeatureRuntime.fromPorts`（public 共享 gate）、`fromWriteTools`（便捷入口）、`AiFeatureHost.close()`（按当前三要素 invalidate、不重置闸门、异常不崩）；测试 `AiFeatureHostTest`（close 不重置共享闸门、重建后仍可确认） |
 | source=AGENT、SyncMerge 不碰 | `agent/RepositoryTaskWriteGateway.kt:24`；`data/model/Records.kt:13`；测试 `agent created tasks are stored with source AGENT`；SyncMerge 核实见 `2026-11-25-A03接线前置/进度.md` §九之二 |
 | completedAt 走 Repository 时钟（v1.1） | `data/CourseKeeperRepository.kt:56`（setTaskCompleted）；`docs/任务字段与通知规则-v1.0.md`（标题 v1.1）；测试 `complete writes clock instant and restore clears it` |
 | 32 项测试=行为规格 | `app/src/test/java/com/coursekeeper/agent/TaskWriteToolsTest.kt`（`@Test` 计 32，`git log -1 7d2d359` 为来源提交） |
 | 双出处 60 字 / 无秒位 / Ready.toString | 质检 R-2/R-3/R-4：`2026-11-25-A03接线前置/进度.md` §九之二 |
 
-> 维护约定：`agent/` 包行为变化时，先改 `TaskWriteWire` 与测试，再回本文更新对应行；本文所有行号引用以 `7d2d359` 为基准提交。
+> 维护约定：`agent/` 写工具与 `ai/` 闸门行为变化时，先改 `TaskWriteWire`/实现与测试，再回本文更新对应行；本文事实以 `9cfe4e9`（A01 W1 合入后）为基准；易漂移处优先按符号名引用。

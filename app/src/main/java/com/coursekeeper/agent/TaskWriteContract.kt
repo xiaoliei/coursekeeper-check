@@ -35,7 +35,8 @@ data class TaskWriteFailure(val error: TaskWriteError, val detail: String)
 
 /**
  * 单个字段的前后值，显示值一律是代码计算的文本：
- * - `before == null`：字段为新增（create，或原无值改为有值）；
+ * - `before == null`：字段为新增——**只在 create 出现**；update 的"无值→有值"产出占位文本
+ *   （"截止待定"/"未关联"），不是 null；
  * - `after == null`：**字段将被清空**（update 清掉已有值时才出现）——确认 UI 据此醒目提示（Q-4）。
  */
 data class TaskWriteChange(val field: String, val before: String?, val after: String?)
