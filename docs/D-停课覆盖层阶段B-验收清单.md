@@ -28,7 +28,7 @@
 
 | 编号 | 前置 | 步骤 | 预期 | 证据 | 依赖 |
 |---|---|---|---|---|---|
-| **A-01** 阶段 A：同步课禁删 | v6 构建；已同步 1 门 `SYNC` 课（BLK-6 已关闭） | ① 打开同步课详情；② 尝试通过 UI 删除；③（可选）调试入口直接调 `repository.deleteCourse(syncId, version)` | ① 详情无「删除」按钮；② 无删除入口；③ 仓储抛 `COURSE_DELETE_FORBIDDEN`，无墓碑写入 | 截图（详情）+ 日志/单测名；`tombstones` 表前后均无该课 | E + B |
+| **A-01** 阶段 A：同步课禁删 | v6 构建；已同步 1 门 `SYNC` 课（BLK-6 已关闭） | ① 打开同步课详情；② 尝试通过 UI 删除；③ 仓储拒绝由 E 的单测（`CourseDeletionPolicyTest`）证明，**D 不直接调库** | ① 详情无「删除」按钮；② 无删除入口；③ 单测覆盖 `COURSE_DELETE_FORBIDDEN`，无墓碑写入 | 截图（详情）+ E 单测名；`tombstones` 表前后均无该课 | E + B |
 | **A-02** 阶段 A：手工课可删 + 文案 | 有 1 门手工课（`MANUAL`，`externalId=null`） | 打开手工课详情 → 删除 | 可删除；确认弹窗原文为「删除后任务本身保留，但会显示「课程已删除」；即使新建同名课程，也不会自动重新关联。」；删除后任务保留 | 弹窗截图 + 删除后任务列表截图 | B |
 | **T-01** 单节精准停课 | 学期第 N 周；同步课同时排周一 1-2 节、周二 3-4 节；课表翻到第 N 周 | 点周二课次 → 弹窗 → 「停课」 | 弹窗范围写明「第 N 周 周二 第 3-4 节」；仅周二该节灰显占位；**周一不受影响** | 弹窗前/后课表截图；`schedule_overrides` 新增 1 行且 `weeks` 仅含 N | B（UI）+ E（写库） |
 | **T-02** 其他周不受影响 | 同上，切换到第 N+1 周（同课同节） | 查看第 N+1 周课表 | 第 N+1 周同课次**正常显示**（记录 `weeks` 不含该周） | 两次课表截图对比 | B |
@@ -49,7 +49,7 @@
 | **M-02** v5→v6 迁移零丢失 | 用 v5 构建准备数据：≥2 门课（含排课）、≥2 个任务（含完成态）、学期设置、提醒登记 | 覆盖安装 v6 构建（`adb install -r` 保留数据）→ 打开应用 | 课程/排课/任务/学期完整；任务完成态与 `manualDirty` 不变；提醒登记不受影响；`PRAGMA user_version=6`；`schedule_overrides` 表存在且为空 | v5/v6 两次 DB 导出 + 各表行数/内容对比；首页/任务页截图 | E |
 | **M-03** 二次重启迁移幂等 | `M-02` 后 | 再重启应用一次 | 数据不变；无重复迁移副作用；无崩溃 | 第二次重启后 DB 校验和/行数 | E |
 | **S-01** 同步不改写覆盖层 | 已有停课记录；学校账号可同步（或 C 提供可控抓取） | 手动触发一次同步（首页下拉/进入前台） | 停课记录字段逐字段不变；课表灰显保持；基础课表照常更新 | 同步前后 DB 行对比 + 课表截图 + 同步日志 | C + E |
-| **S-02** 学校撤课级联清理 | 学校侧撤销 1 门课（或删本地同步课的测试数据模拟） | 同步 | 该课停课记录被级联删除；其他课记录保留；无孤儿行 | 同步前后 DB；`schedule_overrides` 无该课残行 | C + E |
+| **S-02** 学校撤课级联清理 | 学校侧撤销 1 门课（**只能学校侧撤课**；本地仓储已禁删 `SYNC`（`COURSE_DELETE_FORBIDDEN`），不能作为模拟路径；无学校条件标「未执行」） | 同步 | 该课停课记录被级联删除；其他课记录保留；无孤儿行 | 同步前后 DB；`schedule_overrides` 无该课残行 | C + E |
 | **S-03** 失配记录标「未命中」 | 构造课次调整使某记录匹配不到任何排课（如改排课时间） | 同步后打开停课安排列表 | 该记录标「未命中」；不崩溃、不误删；可手动删除清理 | 列表截图 + DB 行仍在 | C + B |
 | **S-04** 手工课删除级联清理 | 手工课有停课记录 | 删除该手工课 | 关联停课记录被清理（外键级联）；无孤儿行；任务保留并显示「课程已删除」 | 删除前后 DB + 任务列表截图 | E + B |
 | **I-01** 首页今日/下一节排除停课 | 今日有被停课次 | 打开首页 | 「今日课程」与「下一节课」均不含停课课次；不显示灰显占位 | 首页截图（停课前/后） | A |
@@ -68,7 +68,7 @@
 | 项 | 要求 |
 |---|---|
 | 设备 | 荣耀 Magic5 Pro（Android 16 / API 36）主设备；华为 TEL-AN00a（API 29）用于小屏 `L-01` 与迁移兼容 |
-| 构建 | 阶段 B 合入后的 **debug** 包（`app-debug.apk`），与 v5 基线包签名一致，用 `adb install -r` 覆盖安装以保留数据 |
+| 构建 | 阶段 B 合入后的 **debug** 包（`app-debug.apk`）；**v5 基线与 v6 必须同一签名来源**（同为本机 debug 或同为 CI debug）——混用会 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`；用 `adb install -r` 覆盖安装以保留数据（`run-as` 也只在 debug 包可用） |
 | 学期 | 设置 2026 秋学期，起始周使**当前为第 N 周**（便于三组归组与跨周记录） |
 | 课程 | ① 同步课 A：周一 1-2 节、周二 3-4 节；② 手工课 B：周三 5-6 节；③（可选）同步课 C 用于撤课级联 |
 | 任务 | ① 关联课 A 且截止 >1h（有提醒槽位）；② 已完成任务 1 条；③ 无截止任务 1 条 |
@@ -76,14 +76,26 @@
 
 ### 3.2 数据导出（证据）
 
+> **必须连 WAL 一起拉**：本项目 DB 开启 WAL 后，未 checkpoint 的数据在 `coursekeeper.db-wal` 里；
+> 只拉主文件会得到**旧快照**——`docs/evidence/c-lock-verify-2026-12-06/verification.md` 与
+> `docs/evidence/c-draft-subitem-2026-12-07/verification.md` 已两次证明这一点。
+> 三件（`db` / `db-wal` / `db-shm`）拉到**同一目录、同一基名**后再用 sqlite3 读取（会自动回放 WAL）；
+> 某文件不存在时 `cat` 会报错，忽略即可（说明没有未回放的 WAL）。**不要给 `-wal` 改名**。
+
 ```bat
-:: v5 基线（升级前）
+:: v5 基线（升级前）——主库 + WAL/SHM 一起拉
 adb exec-out run-as com.coursekeeper cat databases/coursekeeper.db > temp\stage-b-db-v5.db
-:: v6 升级后 / 每个关键步骤后
+adb exec-out run-as com.coursekeeper cat databases/coursekeeper.db-wal > temp\stage-b-db-v5.db-wal
+adb exec-out run-as com.coursekeeper cat databases/coursekeeper.db-shm > temp\stage-b-db-v5.db-shm
+:: v6 升级后 / 每个关键步骤后（同样三件；<step> 替换为步骤名）
 adb exec-out run-as com.coursekeeper cat databases/coursekeeper.db > temp\stage-b-db-v6-<step>.db
-:: 本地核对（python 自带 sqlite3 模块）
+adb exec-out run-as com.coursekeeper cat databases/coursekeeper.db-wal > temp\stage-b-db-v6-<step>.db-wal
+adb exec-out run-as com.coursekeeper cat databases/coursekeeper.db-shm > temp\stage-b-db-v6-<step>.db-shm
+:: 本地核对（python 自带 sqlite3 模块；同目录的 -wal 会被自动回放）
 python -c "import sqlite3;c=sqlite3.connect(r'temp\stage-b-db-v6-<step>.db');print(c.execute('PRAGMA user_version').fetchone());print([r[0] for r in c.execute(\"select name from sqlite_master where type='table'\")])"
 ```
+
+> 替代做法：拉取前让应用正常退出/关闭数据库完成 checkpoint，再只拉主文件；三件一起拉是更稳的默认做法。
 
 > `temp\` 为工作区临时目录（随时可清）；归档时把关键查询结果与截图复制进 `docs/evidence/d-stop-stage-b-<日期>/`。
 
