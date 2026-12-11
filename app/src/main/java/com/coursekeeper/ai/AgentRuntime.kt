@@ -147,13 +147,16 @@ internal class AgentRuntime(
             check(current.phase !in BUSY_PHASES) { "上一条消息仍在处理中" }
             val runId = "run-" + UUID.randomUUID()
             activeJob = ownerJob
+            val nextMessages = current.messages + message(AgentMessageRole.USER, text)
+            // 上下文按本轮（含刚追加的这条用户消息）截断；截断时给 UI 一个可解释的状态提示。
+            val (history, truncated) = historyWire(nextMessages)
             mutableState.value = current.copy(
                 activeRunId = runId,
                 phase = AgentRunPhase.WAITING_MODEL,
-                messages = current.messages + message(AgentMessageRole.USER, text),
+                messages = nextMessages,
                 pendingConfirmation = null,
                 lastError = null,
-                statusHint = null,
+                statusHint = if (truncated) truncationHint() else null,
                 modelRequestCountInRun = 0,
                 toolRoundCountInRun = 0,
             )
@@ -163,6 +166,7 @@ internal class AgentRuntime(
                 runId = runId,
                 endpoint = snapshot.normalizedEndpoint,
                 model = snapshot.modelName,
+                history = history,
             )
         }
 
@@ -186,7 +190,11 @@ internal class AgentRuntime(
             }
             throw cancel
         } finally {
-            mutex.withLock { if (activeJob === ownerJob) activeJob = null }
+            // 协程已取消时 mutex.lock 会立刻抛 CancellationException，必须用 NonCancellable 收敛，
+            // 否则 activeJob 残留会让下一次 send 误判“上一条消息仍在处理中”。
+            withContext(NonCancellable) {
+                mutex.withLock { if (activeJob === ownerJob) activeJob = null }
+            }
         }
     }
 
@@ -198,6 +206,8 @@ internal class AgentRuntime(
         val runId: String,
         val endpoint: String,
         val model: String,
+        /** 已按上限截断的对话上下文（末条即本轮用户消息）。 */
+        val history: List<ModelAdapter.Message>,
     )
 
     /** 返回已发出的预览句柄（若有），供取消路径回收。 */
@@ -205,8 +215,11 @@ internal class AgentRuntime(
         val tools = AgentToolSchemas.definitions()
         val wire = ArrayList<ModelAdapter.Message>()
         wire.add(ModelAdapter.Message("system", systemPrompt()))
-        wire.addAll(historyWire())
-        wire.add(ModelAdapter.Message("user", prompt))
+        wire.addAll(start.history)
+        // 历史里已经包含本轮用户消息（send 先落库再截断），避免同一句话发两遍。
+        if (wire.lastOrNull()?.let { it.role != "user" || it.content != prompt } != false) {
+            wire.add(ModelAdapter.Message("user", prompt))
+        }
 
         var modelRequests = 0
         var toolRounds = 0
@@ -339,7 +352,7 @@ internal class AgentRuntime(
             phase = AgentRunPhase.IDLE,
             activeRunId = null,
             lastError = null,
-            statusHint = null,
+            // 保留本轮“上下文已截断”提示，下一次 send 时才重置。
             messages = current.messages + message(
                 role = AgentMessageRole.ASSISTANT,
                 content = text.ifBlank { "（模型没有返回内容）" },
@@ -364,7 +377,6 @@ internal class AgentRuntime(
                 activeRunId = null,
                 pendingConfirmation = handle,
                 lastError = null,
-                statusHint = null,
                 messages = current.messages + message(
                     role = AgentMessageRole.ASSISTANT,
                     content = "已生成写入预览，核对无误后点「确认写入」；只有你点确认才会真正保存。",
@@ -382,7 +394,6 @@ internal class AgentRuntime(
                 phase = AgentRunPhase.FAILED,
                 activeRunId = null,
                 lastError = message,
-                statusHint = null,
                 messages = current.messages + message(
                     role = AgentMessageRole.ASSISTANT,
                     content = message,
@@ -422,12 +433,14 @@ internal class AgentRuntime(
 
     // ---------- 上下文 ----------
 
-    private fun historyWire(): List<ModelAdapter.Message> {
+    /** 取最近若干条上下文；第二个返回值表示是否因条数/字数上限而发生截断。 */
+    private fun historyWire(messages: List<AgentMessage>): Pair<List<ModelAdapter.Message>, Boolean> {
         val picked = ArrayList<ModelAdapter.Message>()
         var chars = 0
-        for (item in state.value.messages.asReversed()) {
-            if (picked.size >= limits.maxContextMessages) break
-            if (chars + item.content.length > limits.maxContextChars && picked.isNotEmpty()) break
+        var dropped = false
+        for (item in messages.asReversed()) {
+            if (picked.size >= limits.maxContextMessages) { dropped = true; break }
+            if (chars + item.content.length > limits.maxContextChars && picked.isNotEmpty()) { dropped = true; break }
             val role = when (item.role) {
                 AgentMessageRole.USER -> "user"
                 AgentMessageRole.ASSISTANT -> "assistant"
@@ -437,8 +450,11 @@ internal class AgentRuntime(
             picked.add(ModelAdapter.Message(role, content))
             chars += content.length
         }
-        return picked.asReversed()
+        return picked.asReversed() to dropped
     }
+
+    private fun truncationHint(): String =
+        "较早的对话已省略，仅把最近 ${limits.maxContextMessages} 条上下文发给模型"
 
     private fun systemPrompt(): String {
         val date = LocalDateTime.now(clock).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))

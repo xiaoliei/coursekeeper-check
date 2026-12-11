@@ -116,7 +116,7 @@ class AgentRuntimeTest {
         }
     }
 
-    private class Harness(vararg results: ModelAdapter.CompletionResult) {
+    private class Harness(vararg results: ModelAdapter.CompletionResult, limits: AgentLimits = AgentLimits()) {
         val state = MutableStateFlow(verifiedSnapshot())
         val requests = mutableListOf<AgentCompletionRequest>()
         private val queue = ArrayDeque(results.toList())
@@ -133,6 +133,7 @@ class AgentRuntimeTest {
             query = FakeQuery(),
             writeTools = tools,
             gate = gate,
+            limits = limits,
         )
 
         /** 真实装配里由 E 的 invalidator 首次回调完成；测试显式同步一次闸门种子。 */
@@ -308,6 +309,65 @@ class AgentRuntimeTest {
         assertNotEquals(before.sessionId, after.sessionId)
         assertTrue(after.messages.isEmpty())
         assertEquals(AgentRunPhase.IDLE, after.phase)
+    }
+
+    @Test
+    fun firstRequestCarriesEachPromptExactlyOnce() = runTest {
+        val h = Harness(answer("好的。"))
+        h.syncGate()
+
+        h.runtime.send("你好")
+
+        val messages = h.requests.single().messages
+        assertEquals(1, messages.count { it.role == "user" && it.content == "你好" })
+        assertEquals("user", messages.last().role)
+    }
+
+    @Test
+    fun truncationSetsStatusHintAndKeepsLatestPrompt() = runTest {
+        val h = Harness(answer("第一轮"), answer("第二轮"), limits = AgentLimits(maxContextMessages = 2))
+        h.syncGate()
+
+        h.runtime.send("第一个问题")
+        assertNull(h.runtime.state.value.statusHint)
+
+        h.runtime.send("第二个问题")
+
+        val hint = h.runtime.state.value.statusHint
+        assertTrue("截断时必须给出可解释提示", hint != null && hint.contains("省略"))
+        val last = h.requests.last().messages
+        assertEquals("user", last.last().role)
+        assertEquals("第二个问题", last.last().content)
+    }
+
+    @Test
+    fun cancelledRunDoesNotBlockNextSend() = runTest {
+        var calls = 0
+        val tools = TaskWriteTools(FakeGateway())
+        val gate = GatedTaskWriteConfirmationPort(tools)
+        val config = MutableStateFlow(verifiedSnapshot())
+        val runtime = AgentRuntime(
+            client = AgentCompletion {
+                calls++
+                if (calls == 1) kotlinx.coroutines.awaitCancellation() else answer("第二轮正常")
+            },
+            config = config,
+            query = FakeQuery(),
+            writeTools = tools,
+            gate = gate,
+        )
+        runtime.onConfigOrEnabledChanged(config.value.revision, true)
+
+        val job = launch { runtime.send("会取消的问题") }
+        while (runtime.state.value.phase != AgentRunPhase.WAITING_MODEL) yield()
+        job.cancel()
+        job.join()
+        assertEquals(AgentRunPhase.CANCELLED, runtime.state.value.phase)
+
+        // 取消后 activeJob 必须已清空，否则这里会被“上一条消息仍在处理中”拦下。
+        runtime.send("再问一次")
+        assertEquals(AgentRunPhase.IDLE, runtime.state.value.phase)
+        assertTrue(runtime.state.value.messages.last().content.contains("第二轮正常"))
     }
 }
 
