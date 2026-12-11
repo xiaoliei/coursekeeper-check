@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.coursekeeper.agent.TaskWriteTools
+import com.coursekeeper.data.CourseKeeperData
 import com.coursekeeper.demo.ai.DemoAiBundle
 import com.coursekeeper.ui.ai.AgentChatScreen
 import com.coursekeeper.ui.ai.AiSettingsScreen
@@ -24,6 +25,17 @@ class AiFeatureRuntime(
     val confirmationPort: TaskWriteConfirmationPort,
 ) {
     companion object {
+        fun fromData(data: CourseKeeperData): AiFeatureRuntime {
+            val assembly = data.aiRuntime
+            return fromPorts(
+                configPort = data.aiCredentials,
+                credentialPort = data.aiCredentials,
+                probePort = data.aiProbePort,
+                sessionPort = assembly.session,
+                confirmationPort = assembly.confirmationPort,
+            )
+        }
+
         fun fromDemoBundle(bundle: DemoAiBundle = DemoAiBundle()): AiFeatureRuntime = fromPorts(
             configPort = bundle.configPort,
             credentialPort = bundle.credentialPort,
@@ -39,8 +51,7 @@ class AiFeatureRuntime(
          * 注意：本入口在内部新建闸门，**调用方拿不到同一个 [TaskWriteConfirmationPort]**；
          * 若 C/E 的 session 需要在切会话/取消时调用 `invalidateAll`，请改用 [fromPorts] 并共享外部闸门。
          *
-         * 真实 config / credential / probe / session 端口由 A/C/E 接线时传入；
-         * 本轮不切换生产默认（[com.coursekeeper.MainActivity] 仍走 demo）。
+         * 生产入口 [fromData] 使用数据层提供的共享闸门。
          */
         fun fromWriteTools(
             tools: TaskWriteTools,

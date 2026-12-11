@@ -99,6 +99,9 @@ fun AgentChatScreen(
                     TextButton(onClick = { viewModel.stop() }, enabled = !submitting && session.phase != AgentRunPhase.COMMITTING) { Text("停止") }
                 }
                 if (session.phase == AgentRunPhase.CLARIFYING) Text("请补充具体日期或目标任务，再继续对话。", color = KeeperMuted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 18.dp))
+                session.statusHint?.takeIf { it.isNotBlank() }?.let { hint ->
+                    Text(hint, color = KeeperMuted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 18.dp))
+                }
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 18.dp)) }
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = prompt, onValueChange = { prompt = it }, label = { Text("输入消息") },

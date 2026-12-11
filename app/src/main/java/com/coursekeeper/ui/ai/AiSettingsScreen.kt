@@ -73,7 +73,8 @@ fun AiSettingsScreen(
                     SectionTitle("模型服务配置")
                     Text("协议：${state.draft.protocol.label}", color = KeeperMuted, fontSize = 12.sp)
                     OutlinedTextField(value = state.draft.baseUrl, onValueChange = viewModel::setBaseUrl,
-                        label = { Text("Base URL") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Base URL") }, placeholder = { Text("https://api.deepseek.com") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         isError = state.draft.baseUrl.isNotBlank() && endpoint.isFailure)
                     endpoint.getOrNull()?.let {
@@ -82,7 +83,8 @@ fun AiSettingsScreen(
                     } ?: Text(endpoint.exceptionOrNull()?.message ?: "请输入有效的 HTTPS 地址",
                         color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     OutlinedTextField(value = state.draft.modelName, onValueChange = viewModel::setModelName,
-                        label = { Text("model（模型名称）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        label = { Text("model（模型名称）") }, placeholder = { Text("deepseek-flash") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth())
                     Text("密钥保存方式", color = KeeperInk)
                     ApiKeySaveMode.entries.forEach { mode ->
                         Row(Modifier.fillMaxWidth().selectable(selected = state.draft.saveMode == mode,
@@ -103,7 +105,8 @@ fun AiSettingsScreen(
                         CredentialStatus.MISSING -> "尚未保存密钥"
                         CredentialStatus.SESSION_ONLY -> "密钥仅在本次运行中可用"
                         CredentialStatus.ENCRYPTED_SAVED -> if (isDemoMode) "已模拟加密保存（仅保留在演示内存中）" else "密钥已加密保存在本机"
-                        CredentialStatus.RECOVERY_FAILED -> "密钥恢复失败，请重新填写。课程与任务数据完好。"
+                        CredentialStatus.RECOVERY_FAILED -> state.config.recoveryErrorMessage?.takeIf { it.isNotBlank() }
+                            ?: "密钥恢复失败，请重新填写。课程与任务数据完好。"
                     }, color = if (state.config.credentialStatus == CredentialStatus.RECOVERY_FAILED) AiWarning else KeeperMuted,
                         fontSize = 13.sp)
                     state.maskedKeyHint?.let { Text("已保存密钥：$it", color = KeeperMuted, fontSize = 12.sp) }
@@ -123,10 +126,14 @@ fun AiSettingsScreen(
                     SectionTitle("连接与工具能力测试")
                     Text("测试使用虚构数据，可能由服务商计费。连接通过不等于工具可用。", color = KeeperMuted, fontSize = 12.sp)
                     ProbeSection("连接测试", state.connectionProbe,
-                        { viewModel.requestProbe(AiProbeKind.CONNECTION) }, { viewModel.cancelProbe(AiProbeKind.CONNECTION) })
+                        verifiedForCurrentRevision = state.config.isConnectionVerifiedForCurrentRevision,
+                        onTest = { viewModel.requestProbe(AiProbeKind.CONNECTION) },
+                        onCancel = { viewModel.cancelProbe(AiProbeKind.CONNECTION) })
                     HorizontalDivider()
                     ProbeSection("工具能力测试", state.toolProbe,
-                        { viewModel.requestProbe(AiProbeKind.TOOL_CALLING) }, { viewModel.cancelProbe(AiProbeKind.TOOL_CALLING) })
+                        verifiedForCurrentRevision = state.config.isToolsVerifiedForCurrentRevision,
+                        onTest = { viewModel.requestProbe(AiProbeKind.TOOL_CALLING) },
+                        onCancel = { viewModel.cancelProbe(AiProbeKind.TOOL_CALLING) })
                 }
             }
             state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
@@ -153,10 +160,20 @@ fun AiSettingsScreen(
 }
 
 @Composable
-private fun ProbeSection(title: String, state: ProbeSlotState, onTest: () -> Unit, onCancel: () -> Unit) {
+private fun ProbeSection(
+    title: String,
+    state: ProbeSlotState,
+    verifiedForCurrentRevision: Boolean,
+    onTest: () -> Unit,
+    onCancel: () -> Unit,
+) {
     Text(title, color = KeeperInk)
     when (state) {
-        ProbeSlotState.Idle -> Text("未测试", color = KeeperMuted, fontSize = 12.sp)
+        ProbeSlotState.Idle -> if (verifiedForCurrentRevision) {
+            Text("当前配置已通过验证", color = KeeperBlue, fontSize = 13.sp)
+        } else {
+            Text("未测试", color = KeeperMuted, fontSize = 12.sp)
+        }
         ProbeSlotState.Running -> { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()); Text("测试运行中…", fontSize = 12.sp) }
         is ProbeSlotState.Passed -> {
             Text("已通过 · ${state.result.latencyMs} ms", color = KeeperBlue, fontSize = 13.sp)

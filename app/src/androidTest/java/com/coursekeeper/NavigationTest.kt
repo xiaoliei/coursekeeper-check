@@ -217,4 +217,71 @@ class NavigationTest {
             scope.cancel()
         }
     }
+
+    @Test fun r01BaseFourTabsAndManualAddRemainUsableWithAiUnconfigured() {
+        val added = mutableListOf<String>()
+        compose.setContent {
+            CourseKeeperTheme {
+                AppShell(
+                    state = HomeUiState(isDemo = false),
+                    onTaskToggle = {}, onAddTask = { added += it.title }, onScenario = {},
+                    onSkipLogin = {}, onSimulateLogin = {}, aiEnabled = false,
+                    aiOverlay = { route, _, close ->
+                        if (route == com.coursekeeper.ai.AiRoute.Settings) {
+                            androidx.compose.material3.TextButton(onClick = close) { Text("返回基础页面") }
+                        }
+                    },
+                )
+            }
+        }
+        compose.onNodeWithText("AI").performClick()
+        compose.onNodeWithText("AI 配置与测试").performClick()
+        compose.onNodeWithText("返回基础页面").assertIsDisplayed().performClick()
+        compose.onNodeWithText("返回基础页面").assertDoesNotExist()
+        compose.onNodeWithText("课表", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("我的课表").assertIsDisplayed()
+        compose.onNodeWithText("任务", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("任务清单").assertIsDisplayed()
+        compose.onNodeWithText("数据", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("数据看板").assertIsDisplayed()
+        compose.onNodeWithText("首页", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("上午好，同学").assertIsDisplayed()
+        compose.onNodeWithText("＋ 手动添加任务").performClick()
+        compose.onNodeWithText("任务名称").performTextInput("未配置 AI 的手工任务")
+        compose.onNodeWithText("保存任务").performClick()
+        compose.runOnIdle { assertEquals(listOf("未配置 AI 的手工任务"), added) }
+    }
+
+    @Test fun r01QuickDisableAiFromTopBarPreservesBaseNavigation() {
+        val enabled = androidx.compose.runtime.mutableStateOf(true)
+        val added = mutableListOf<String>()
+        var disables = 0
+        compose.setContent {
+            CourseKeeperTheme {
+                AppShell(
+                    state = HomeUiState(isDemo = false),
+                    onTaskToggle = {}, onAddTask = { added += it.title }, onScenario = {},
+                    onSkipLogin = {}, onSimulateLogin = {}, aiEnabled = enabled.value,
+                    onQuickDisableAi = { disables++; enabled.value = false },
+                    aiOverlay = { _, _, _ -> error("快捷关闭 AI 不应打开覆盖层") },
+                )
+            }
+        }
+        compose.onNodeWithText("AI · 开").performClick()
+        compose.onNodeWithText("关闭 AI").performClick()
+        compose.onNodeWithText("AI").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, disables) }
+        compose.onNodeWithText("课表", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("我的课表").assertIsDisplayed()
+        compose.onNodeWithText("任务", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("任务清单").assertIsDisplayed()
+        compose.onNodeWithText("数据", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("数据看板").assertIsDisplayed()
+        compose.onNodeWithText("首页", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("上午好，同学").assertIsDisplayed()
+        compose.onNodeWithText("＋ 手动添加任务").performClick()
+        compose.onNodeWithText("任务名称").performTextInput("关闭 AI 后的手工任务")
+        compose.onNodeWithText("保存任务").performClick()
+        compose.runOnIdle { assertEquals(listOf("关闭 AI 后的手工任务"), added) }
+    }
 }

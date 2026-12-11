@@ -37,7 +37,6 @@ import com.coursekeeper.data.model.SyncStatus
 import com.coursekeeper.data.settings.AppSettings
 import com.coursekeeper.data.sync.SyncFailure
 import com.coursekeeper.data.sync.SyncRunResult
-import com.coursekeeper.demo.ai.DemoAiBundle
 import com.coursekeeper.home.*
 import com.coursekeeper.reminder.AlarmReminderScheduler
 import com.coursekeeper.reminder.BootStateStore
@@ -74,13 +73,11 @@ import kotlinx.coroutines.sync.withLock
 
 /** One application data source for Home and D's task page. */
 class HomeDataOwner(application: Application) : AndroidViewModel(application) {
-    // A01：真实写入路径的接法见 AiFeatureRuntime.fromWriteTools（tools 传 CourseKeeperData.taskWriteTools）；
-    // 本轮生产默认仍是 demo，不切换。
-    val aiHost = AiFeatureHost(
-        isDemoMode = true,
-        runtimeFactory = { AiFeatureRuntime.fromDemoBundle(DemoAiBundle()) },
-    )
     val data = CourseKeeperData.get(application)
+    val aiHost = AiFeatureHost(
+        isDemoMode = false,
+        runtimeFactory = { AiFeatureRuntime.fromData(data) },
+    )
     val tasks = RepositoryTaskGateway(data.repository)
     val gateway = RepositoryHomeGateway(data.repository, data.settings, viewModelScope, taskGateway=tasks)
     // F：看板数据入口，订阅 E 的一致性快照实时计算统计结果。
