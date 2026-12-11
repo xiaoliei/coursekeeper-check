@@ -17,7 +17,7 @@
 
 三个工具的注册规格都在 `TaskWriteWire.TOOLS`（`spec(tool)` 按枚举取）；`requiresConfirmation` 恒为 `true`（`TaskWriteWire.kt:18,45-49`）。
 
-**调用前提（Q-6 跨成员约定）**：`update_task` / `complete_task` 的 `id` 与 `expectedVersion` 必须来自**只读查询工具返回的任务对象（须带 `id`+`version`）**。该查询工具属于 B 的接口约定，**截至本文写作尚不存在**（全仓无 `queryTask`/`task_query` 等实现）——接线顺序上 B 的只读工具必须先行，否则写工具无从调用。
+**调用前提（Q-6 跨成员约定）**：`update_task` / `complete_task` 的 `id` 与 `expectedVersion` 必须来自**只读查询工具返回的任务对象**（`TaskItem`，带 `id`+`version`）。B 已于 `02ebfa5` 交付 `query_courses` / `query_tasks`（契约见 `docs/B-A02-只读查询契约-v0.1.md` §七「给 D」）；`dueAt` 为分钟口径（`yyyy-MM-ddTHH:mm`），写侧补 `:00`。查询→预览→确认链路已由 `QueryWriteLinkTest` 集成覆盖（同一份 Room 数据同时喂查询与写工具）。
 
 ## 二、create_task
 
