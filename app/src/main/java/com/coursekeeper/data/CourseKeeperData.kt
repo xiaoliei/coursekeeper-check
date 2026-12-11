@@ -3,7 +3,10 @@ package com.coursekeeper.data
 import android.content.Context
 import com.coursekeeper.agent.RepositoryTaskWriteGateway
 import com.coursekeeper.agent.TaskWriteTools
+import com.coursekeeper.ai.AiProbePort
 import com.coursekeeper.data.ai.AiCredentialStore
+import com.coursekeeper.data.ai.ModelAdapter
+import com.coursekeeper.data.ai.RealAiProbePort
 import com.coursekeeper.data.local.CourseKeeperDatabase
 import com.coursekeeper.data.settings.SettingsStore
 import com.coursekeeper.data.sync.SchoolAdapter
@@ -17,6 +20,10 @@ class CourseKeeperData private constructor(context: Context) {
     val settings = SettingsStore(context)
     /** 首屏只创建基础数据层；用户进入 AI 功能后才初始化凭据与写工具。 */
     val aiCredentials: AiCredentialStore by lazy { AiCredentialStore.create(appContext) }
+    /** F 的真实探测端口（A01 §4.2）：与凭据存储共享应用级单例，探测通过标记原子回写。 */
+    val aiProbePort: AiProbePort by lazy {
+        RealAiProbePort(aiCredentials, ModelAdapter(aiCredentials.authProvider))
+    }
     val taskWriteTools: TaskWriteTools by lazy { TaskWriteTools(RepositoryTaskWriteGateway(repository)) }
     private var sync: SyncCoordinator? = null
     private var boundAdapter: SchoolAdapter? = null

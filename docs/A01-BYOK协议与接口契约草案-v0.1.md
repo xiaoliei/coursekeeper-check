@@ -44,9 +44,9 @@
 | 单用户问题最大模型请求数 | `5` 次（含工具回填后的再次请求与允许的重试） | C 在 `AgentRuntime` 计数，达上限即停止并告知原因 |
 | 单用户问题最大工具调用轮次 | `4` 轮 | C 强制限制，防止工具死循环 |
 | 单轮最大工具调用数 | `2` 个 | C 强制限制，超限拒绝执行并终止或提示拆分 |
-| 单次模型输出上限 (`max_tokens`) | `2048` | F 写入请求体 |
+| 单次模型输出上限 (`max_tokens`) | `2048` | F 写入请求体；**例外**：连接探测（`testConnection`）用 `64` 省费用，实测推理型模型 64 tokens 可能全为思考内容、`content` 为空，此时仅以 HTTP 200 + 合法 `choices/message` 结构判定连通 |
 | 单会话上下文窗口上限 | 最近 `12` 条有效对话消息或约 `12,000` 字符（以先达为准） | C 截断/摘要旧轮次并在 UI 给出提示，绝不静默无限膨胀 |
-| 自动重试策略 | 默认**不对可能已受理的付费请求自动重试**；仅对明确未到达或明确可重试故障（连接建立前失败 / `429` / `503` 且未返回内容）至多自动重试 **`1` 次**，且计入上述 `5` 次总请求预算 | C/F 共同执行；用户点击“停止”立即取消后续重试与调用 |
+| 自动重试策略 | 默认**不对可能已受理的付费请求自动重试**；仅对明确未到达或明确可重试故障（连接建立前失败 / `429` / `503` 且未返回内容）至多自动重试 **`1` 次**，且计入上述 `5` 次总请求预算 | C/F 共同执行；用户点击“停止”立即取消后续重试与调用。F 侧以 `CompletionResult.Failure.autoRetry` 表达该白名单：读超时、非 503 的 5xx、HTTP 200 但空 `choices` 一律**不**自动重试（`retryable` 仅供用户手动重试） |
 
 ### 2.3 首批验证服务与模型清单模板（A01 内由 F 实测回填）
 
@@ -54,8 +54,17 @@
 
 | 服务商 / 兼容服务（示例） | Base URL 示例 | 候选 model 标识 | 连接测试 | 工具调用测试 | usage 返回 | 实测人 / 日期 |
 |---|---|---|---|---|---|---|
-| DeepSeek（官方 OpenAI 兼容） | `https://api.deepseek.com/v1` | `deepseek-chat` | 待 F 实测 | 待 F 实测 | 待核对 | F / 待填 |
-| 其他 OpenAI 兼容服务（按需补 1 家） | 待定 | 待定 | 待 F 实测 | 待 F 实测 | 待核对 | F / 待填 |
+| DeepSeek（官方 OpenAI 兼容） | `https://api.deepseek.com` | `deepseek-flash` | 通过（HTTP 200 / 1.4–1.6s） | 通过（`get_weather` 合法 `tool_calls`，参数 `{"city":"北京"}`） | 有（`prompt/completion/total`） | F / 2026-12-11 |
+| DeepSeek（官方 OpenAI 兼容） | `https://api.deepseek.com` | `deepseek-v4-pro` | 通过（HTTP 200 / 1.7s） | 通过（`get_weather` 合法 `tool_calls`，参数 `{"city":"北京"}`） | 有（同上） | F / 2026-12-11 |
+| 智谱 BigModel（OpenAI 兼容） | `https://open.bigmodel.cn/api/paas/v4` | `glm-5.3-flash` | 通过（HTTP 200 / 2.1s；`content` 为空，64 tokens 全为 reasoning） | 通过（`get_weather` 合法 `tool_calls`，参数 `{"city":"北京"}`） | 有（`prompt/completion/total`） | F / 2026-12-11 |
+
+**2026-12-11 实测补充（F）**
+
+- 端点：`https://api.deepseek.com`（规范化后拼接为 `/chat/completions`）；当前 DeepSeek 账户可用模型仅 `deepseek-flash` 与 `deepseek-v4-pro`（服务商 400 报文明确列举），`deepseek-chat` 在本账户不可用。
+- 两家服务商均为推理型（原始响应含 `reasoning_content` / `completion_tokens_details.reasoning_tokens`）。**App 侧 `TokenUsage` 仅保留 `prompt/completion/total` 三个扁平字段**，reasoning/cached 明细不解析、不展示，仅在此记录服务商原始行为。
+- **小 `max_tokens` 会被思考过程耗尽**：实测 `max_tokens=16` 时 `finish_reason=length` 且 `content` 为空；智谱在 64 tokens 下 `content` 亦为空。据此连接探测使用 `max_tokens=64`（§2.2 例外口径，见该表注释），工具探测维持 `2048`。
+- **错误分项实测**（R09 依据）：错误 Key → `401 authentication_error`（DeepSeek）/ `401 令牌已过期或验证不正确`（智谱）；模型不存在 → **两家均返回 `400`（非 404）**，DeepSeek 为英文 `The supported API model names are …, but you passed …`、智谱为中文 `模型不存在，请检查模型代码。`（`code=1211`）；错误路径 → `404 not_found_error`。
+- 据此修正 `ModelAdapter` 400 分流：优先按结构化 `error.code`（`model_not_found` / `1211`）判定，关键词中英双语兜底，且只匹配 `error.message/type/code` 而非整包报文（防止网关回显请求体导致误判）。
 
 ---
 
@@ -513,7 +522,7 @@ interface TaskWriteConfirmationPort {
 | C | §四 4.3 调度与隔离、§四 4.5 闸门、R08/R12 | [ ] 待确认 | |
 | D | §四 4.5 写工具与确认闸门、R04 | [x] 同意转正 | 见下方「D 复核备注」 |
 | E | §四 4.1 凭据加密与备份边界、R05/R06/R10 | [x] 同意本人契约转正 | 2026-12-08：配置/凭据实现及应用级写工具已交付；同意 W1 先做阶段 A 的 E 数据层禁删，阶段 B 留在 BYOK 后。接入口、备份排除及设备验证边界见 [E 交接](E-BYOK凭据与接入说明.md)；其余成员按各自确认栏收口。 |
-| F | §二 协议与实测模型表、§四 4.2 探测、R02/R07/R09 | [ ] 待确认 | |
+| F | §二 协议与实测模型表、§四 4.2 探测、R02/R07/R09 | [x] 同意转正 | 2026-12-11：同意 §二与 §4.2。DeepSeek（`deepseek-flash` / `deepseek-v4-pro`）与智谱（`glm-5.3-flash`）连接+工具双测通过，实测表见 §2.3，证据见 [f-model-probe-2026-12-11](evidence/f-model-probe-2026-12-11/verification.md)；`ModelAdapter`（含 URL/超时/重定向阻断/错误分项/自动重试白名单）与 `AiProbePort` 真实实现及 33 项单测已交付，已过实现与测试双审查并修复全部 P1。**R07 三态性能对照、R02 与 R09 人工验收**待 A 将真实端口切进 `MainActivity`、集成版可运行后补证据。 |
 
 **D 复核备注（2026-12-07）**
 
