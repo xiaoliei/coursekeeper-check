@@ -563,7 +563,12 @@ class ModelAdapterAndProbeTest {
         assertNull(s.config.value.lastVerifiedConnectionRevision)
     }
 
-    /** 探测在途时配置被替换：结果按取消处理，两个标记都不回写。 */
+    /**
+     * 探测在途时配置被替换：结果按取消处理，两个标记都不回写。
+     *
+     * 注意：等待必须在真实时间上进行。`runTest` 的虚拟时间会在调度器空闲时瞬间快进，
+     * 直接 `withTimeout { outcome.await() }` 会在网络线程返回前就判超时（CI 偶发红）。
+     */
     @Test fun configChangeWhileProbeInFlightCancelsAndNeverWrites() = runTest {
         startServer()
         val s = store()
@@ -585,7 +590,10 @@ class ModelAdapterAndProbeTest {
             AiProtocol.OPENAI_COMPATIBLE_CHAT_COMPLETIONS, baseUrl().replace("/v1", "/v2"), "test-model", ApiKeySaveMode.SESSION_ONLY,
         )).getOrThrow()
         gate.countDown()
-        val result = withTimeout(10_000) { outcome.await() }
+        // 切到真实调度器再等：虚拟时间不作用于网络/IO 回调。
+        val result = withContext(Dispatchers.Default.limitedParallelism(1)) {
+            withTimeout(10_000) { outcome.await() }
+        }
         assertTrue("配置已变更时应按取消处理，实际=$result", result is AiProbeResult.Cancelled)
         assertNull(s.config.value.lastVerifiedConnectionRevision)
         assertNull(s.config.value.lastVerifiedToolsRevision)
