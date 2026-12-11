@@ -40,7 +40,16 @@ internal class ModelAdapter(
     client: OkHttpClient? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    data class Message(val role: String, val content: String)
+    /**
+     * 会话消息。[toolCalls] 非空表示这是模型的工具调用回合（需要原样回填给下一次请求），
+     * [toolCallId] 非空表示这是工具执行结果（role=tool）。两字段默认空，探测与普通对话不受影响。
+     */
+    data class Message(
+        val role: String,
+        val content: String,
+        val toolCalls: List<ToolCallRequest> = emptyList(),
+        val toolCallId: String? = null,
+    )
 
     /** tools 字段定义；[parametersJson] 必须是合法 JSON Schema 对象文本。 */
     data class ToolDefinition(val name: String, val description: String, val parametersJson: String)
@@ -345,7 +354,29 @@ internal class ModelAdapter(
     ): String {
         val root = JSONObject()
             .put("model", model)
-            .put("messages", JSONArray().apply { messages.forEach { put(JSONObject().put("role", it.role).put("content", it.content)) } })
+            .put("messages", JSONArray().apply {
+                messages.forEach { message ->
+                    val encoded = JSONObject().put("role", message.role)
+                    if (message.toolCalls.isNotEmpty()) {
+                        // 工具调用回合：content 允许为空，但 tool_calls 必须原样回填，否则下一轮 400。
+                        encoded.put("content", if (message.content.isBlank()) JSONObject.NULL else message.content)
+                        encoded.put("tool_calls", JSONArray().apply {
+                            message.toolCalls.forEach { call ->
+                                put(JSONObject()
+                                    .put("id", call.id)
+                                    .put("type", "function")
+                                    .put("function", JSONObject()
+                                        .put("name", call.name)
+                                        .put("arguments", call.argumentsJson)))
+                            }
+                        })
+                    } else {
+                        encoded.put("content", message.content)
+                        message.toolCallId?.let { encoded.put("tool_call_id", it) }
+                    }
+                    put(encoded)
+                }
+            })
             .put("max_tokens", maxTokens)
             .put("stream", false)
         if (tools.isNotEmpty()) {

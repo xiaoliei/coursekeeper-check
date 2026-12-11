@@ -1,0 +1,576 @@
+package com.coursekeeper.ai
+
+import com.coursekeeper.agent.TaskWriteBinding
+import com.coursekeeper.agent.TaskWritePreviewResult
+import com.coursekeeper.agent.TaskWriteTool
+import com.coursekeeper.agent.TaskWriteTools
+import com.coursekeeper.agent.TaskWriteWire
+import com.coursekeeper.agent.query.AgentQueryPort
+import com.coursekeeper.agent.query.CoursesData
+import com.coursekeeper.agent.query.QueryCoursesParams
+import com.coursekeeper.agent.query.QueryResult
+import com.coursekeeper.agent.query.QueryTasksParams
+import com.coursekeeper.agent.query.TasksData
+import com.coursekeeper.data.ai.AiCredentialStore
+import com.coursekeeper.data.ai.ModelAdapter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Clock
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.UUID
+
+/** 一次模型调用的入参；把 F 的 `ModelAdapter` 收敛成可替换的窄函数，便于单测。 */
+internal data class AgentCompletionRequest(
+    val endpoint: String,
+    val configRevision: Long,
+    val model: String,
+    val messages: List<ModelAdapter.Message>,
+    val tools: List<ModelAdapter.ToolDefinition>,
+    val maxTokens: Int,
+)
+
+internal fun interface AgentCompletion {
+    suspend fun complete(request: AgentCompletionRequest): ModelAdapter.CompletionResult
+}
+
+/** A01 §2.2 冻结初值；改动需同步文档。 */
+internal data class AgentLimits(
+    val maxModelRequests: Int = 5,
+    val maxToolRounds: Int = 4,
+    val maxToolCallsPerRound: Int = 2,
+    val maxContextMessages: Int = 12,
+    val maxContextChars: Int = 12_000,
+    val maxTokens: Int = 2048,
+)
+
+/**
+ * 真实对话调度（C，A01 §4.3）：协程调度、工具轮次与调用上限、wire 解码红线、
+ * 预览句柄只经本地确认 UI；模型永远拿不到 `confirm` 与裸 token。
+ *
+ * 线程模型：状态写入都在 [mutex] 内；网络与工具调用在锁外执行，
+ * 回写前用 `sessionId / configRevision / activeRunId` 做 stale-run 守卫。
+ */
+internal class AgentRuntime(
+    private val client: AgentCompletion,
+    private val config: StateFlow<AiConfigSnapshot>,
+    private val query: AgentQueryPort,
+    private val writeTools: TaskWriteTools,
+    /** 与 `AiFeatureRuntime.fromPorts` 共享的同一个闸门实例（R08）。 */
+    val gate: TaskWriteConfirmationPort,
+    private val limits: AgentLimits = AgentLimits(),
+    private val clock: Clock = Clock.systemDefaultZone(),
+    private val sessionIdFactory: () -> String = { "agent-" + UUID.randomUUID() },
+    private val messageIdFactory: () -> String = { "msg-" + UUID.randomUUID() },
+) : AgentSessionPort {
+
+    private val mutex = Mutex()
+    private val mutableState = MutableStateFlow(
+        AgentSessionState(
+            sessionId = sessionIdFactory(),
+            configRevision = config.value.revision,
+            enabled = config.value.enabled,
+        ),
+    )
+    override val state: StateFlow<AgentSessionState> = mutableState.asStateFlow()
+
+    private var activeJob: Job? = null
+
+    /** 装配时调用：把 E 的配置/凭据变更接到本会话（不绑这条，`setEnabled(true)` 会被拒绝）。 */
+    suspend fun bindInvalidator(store: AiCredentialStore) {
+        store.bindRuntimeInvalidator { snapshot ->
+            onConfigOrEnabledChanged(snapshot.revision, snapshot.enabled)
+        }
+    }
+
+    override suspend fun onConfigOrEnabledChanged(configRevision: Long, enabled: Boolean) {
+        mutex.withLock {
+            val current = state.value
+            if (current.configRevision == configRevision && current.enabled == enabled) {
+                // 应用重启后配置仍是“已启用”：会话不变，但闸门必须重新播种，
+                // 否则重启后第一笔确认会因闸门默认关闭被 AbortedBeforeCommit（D 复核备注 #2）。
+                gate.invalidateAll(enabled, current.sessionId, configRevision)
+                return
+            }
+            activeJob?.cancel()
+            val newSessionId = sessionIdFactory()
+            // 先作废在途预览再切会话：迟到确认因 sessionId/revision 失配被拒（0 写入）。
+            gate.invalidateAll(enabled, newSessionId, configRevision)
+            mutableState.value = AgentSessionState(
+                sessionId = newSessionId,
+                configRevision = configRevision,
+                enabled = enabled,
+            )
+        }
+    }
+
+    override suspend fun startNewSession(reason: String?) = reset(clearMessages = true)
+
+    override suspend fun cancelCurrentRun() = reset(clearMessages = false)
+
+    override suspend fun reportConfirmationOutcome(
+        binding: TaskWriteBinding,
+        outcomeSummary: String,
+        committed: Boolean,
+    ) {
+        mutex.withLock {
+            val current = state.value
+            if (current.pendingConfirmation?.binding != binding) return
+            mutableState.value = current.copy(
+                pendingConfirmation = null,
+                phase = AgentRunPhase.IDLE,
+                statusHint = null,
+                messages = current.messages + notice(outcomeSummary),
+            )
+        }
+    }
+
+    override suspend fun send(prompt: String) {
+        val text = prompt.trim()
+        if (text.isEmpty()) return
+        val ownerJob = currentCoroutineContext()[Job]
+        val start = mutex.withLock {
+            val snapshot = config.value
+            val current = state.value
+            check(current.enabled) { "AI 未启用" }
+            check(snapshot.isCurrentRevisionVerifiedForAgent) { "当前配置未通过连接与工具验证" }
+            check(current.phase !in BUSY_PHASES) { "上一条消息仍在处理中" }
+            val runId = "run-" + UUID.randomUUID()
+            activeJob = ownerJob
+            mutableState.value = current.copy(
+                activeRunId = runId,
+                phase = AgentRunPhase.WAITING_MODEL,
+                messages = current.messages + message(AgentMessageRole.USER, text),
+                pendingConfirmation = null,
+                lastError = null,
+                statusHint = null,
+                modelRequestCountInRun = 0,
+                toolRoundCountInRun = 0,
+            )
+            Run(
+                sessionId = current.sessionId,
+                configRevision = snapshot.revision,
+                runId = runId,
+                endpoint = snapshot.normalizedEndpoint,
+                model = snapshot.modelName,
+            )
+        }
+
+        var issued: PendingConfirmationHandle? = null
+        try {
+            issued = runLoop(start, text)
+        } catch (cancel: CancellationException) {
+            withContext(NonCancellable) {
+                issued?.let { runCatching { gate.revoke(it) } }
+                mutex.withLock {
+                    val current = state.value
+                    if (current.activeRunId == start.runId) {
+                        mutableState.value = current.copy(
+                            phase = AgentRunPhase.CANCELLED,
+                            activeRunId = null,
+                            pendingConfirmation = null,
+                            statusHint = null,
+                        )
+                    }
+                }
+            }
+            throw cancel
+        } finally {
+            mutex.withLock { if (activeJob === ownerJob) activeJob = null }
+        }
+    }
+
+    // ---------- 主循环 ----------
+
+    private data class Run(
+        val sessionId: String,
+        val configRevision: Long,
+        val runId: String,
+        val endpoint: String,
+        val model: String,
+    )
+
+    /** 返回已发出的预览句柄（若有），供取消路径回收。 */
+    private suspend fun runLoop(start: Run, prompt: String): PendingConfirmationHandle? {
+        val tools = AgentToolSchemas.definitions()
+        val wire = ArrayList<ModelAdapter.Message>()
+        wire.add(ModelAdapter.Message("system", systemPrompt()))
+        wire.addAll(historyWire())
+        wire.add(ModelAdapter.Message("user", prompt))
+
+        var modelRequests = 0
+        var toolRounds = 0
+        var autoRetried = false
+
+        while (true) {
+            if (modelRequests >= limits.maxModelRequests) {
+                return finishFailure(start, "已达单次提问的模型调用上限（${limits.maxModelRequests} 次）", null)
+            }
+            modelRequests++
+            publishCounters(start, modelRequests, toolRounds)
+
+            when (val result = client.complete(AgentCompletionRequest(
+                endpoint = start.endpoint,
+                configRevision = start.configRevision,
+                model = start.model,
+                messages = wire.toList(),
+                tools = tools,
+                maxTokens = limits.maxTokens,
+            ))) {
+                is ModelAdapter.CompletionResult.Failure -> {
+                    if (result.autoRetry && !autoRetried && modelRequests < limits.maxModelRequests) {
+                        autoRetried = true
+                        continue
+                    }
+                    return finishFailure(start, result.userMessage, result.code)
+                }
+
+                is ModelAdapter.CompletionResult.Success -> {
+                    val completion = result.completion
+                    if (completion.toolCalls.isEmpty()) {
+                        if (publishAnswer(start, completion.content.orEmpty(), completion.usage)) return null
+                        return null
+                    }
+                    if (completion.toolCalls.size > limits.maxToolCallsPerRound) {
+                        return finishFailure(
+                            start,
+                            "模型一轮要调用 ${completion.toolCalls.size} 个工具，超过上限（${limits.maxToolCallsPerRound} 个），请拆分问题",
+                            null,
+                        )
+                    }
+                    toolRounds++
+                    if (toolRounds > limits.maxToolRounds) {
+                        return finishFailure(start, "工具调用轮次超过上限（${limits.maxToolRounds} 轮）", null)
+                    }
+
+                    // 先原样回填 assistant 的工具调用回合，再追加工具结果（OpenAI 工具协议要求）。
+                    wire.add(ModelAdapter.Message(
+                        role = "assistant",
+                        content = completion.content.orEmpty(),
+                        toolCalls = completion.toolCalls,
+                    ))
+                    publishPhase(start, AgentRunPhase.RUNNING_TOOLS)
+
+                    for (call in completion.toolCalls) {
+                        when (val decoded = AgentToolSchemas.decode(call.name, call.argumentsJson)) {
+                            is AgentDecodedCall.QueryCourses ->
+                                wire.add(toolMessage(call.id, queryCoursesJson(decoded.params)))
+
+                            is AgentDecodedCall.QueryTasks ->
+                                wire.add(toolMessage(call.id, queryTasksJson(decoded.params)))
+
+                            is AgentDecodedCall.Invalid ->
+                                wire.add(toolMessage(call.id, errorJson(decoded.code, decoded.message)))
+
+                            is AgentDecodedCall.CreateTask,
+                            is AgentDecodedCall.UpdateTask,
+                            is AgentDecodedCall.CompleteTask -> {
+                                when (val preview = previewOf(decoded)) {
+                                    is TaskWritePreviewResult.Ready -> {
+                                        val handle = PendingConfirmationHandle(
+                                            preview = preview.preview,
+                                            sessionId = start.sessionId,
+                                            configRevision = start.configRevision,
+                                        )
+                                        publishPreview(start, handle, decoded)
+                                        return handle
+                                    }
+
+                                    is TaskWritePreviewResult.Rejected ->
+                                        wire.add(toolMessage(call.id, errorJson(
+                                            TaskWriteWire.wireError(preview.failure.error),
+                                            preview.failure.detail,
+                                        )))
+
+                                    null -> Unit
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun previewOf(decoded: AgentDecodedCall): TaskWritePreviewResult? = when (decoded) {
+        is AgentDecodedCall.CreateTask -> writeTools.previewCreate(decoded.draft)
+        is AgentDecodedCall.UpdateTask -> writeTools.previewUpdate(decoded.id, decoded.expectedVersion, decoded.draft)
+        is AgentDecodedCall.CompleteTask -> writeTools.previewComplete(decoded.id, decoded.completed, decoded.expectedVersion)
+        else -> null
+    }
+
+    // ---------- 状态写入 ----------
+
+    private suspend fun publishCounters(start: Run, requests: Int, rounds: Int) {
+        mutex.withLock {
+            val current = state.value
+            if (!isCurrent(start, current)) return
+            mutableState.value = current.copy(
+                phase = AgentRunPhase.WAITING_MODEL,
+                modelRequestCountInRun = requests,
+                toolRoundCountInRun = rounds,
+            )
+        }
+    }
+
+    private suspend fun publishPhase(start: Run, phase: AgentRunPhase) {
+        mutex.withLock {
+            val current = state.value
+            if (!isCurrent(start, current)) return
+            mutableState.value = current.copy(phase = phase)
+        }
+    }
+
+    /** 返回 false 表示这一轮已过期（会话/配置/运行被切换），迟到结果必须丢弃。 */
+    private suspend fun publishAnswer(start: Run, text: String, usage: TokenUsage?): Boolean = mutex.withLock {
+        val current = state.value
+        if (!isCurrent(start, current)) return false
+        mutableState.value = current.copy(
+            phase = AgentRunPhase.IDLE,
+            activeRunId = null,
+            lastError = null,
+            statusHint = null,
+            messages = current.messages + message(
+                role = AgentMessageRole.ASSISTANT,
+                content = text.ifBlank { "（模型没有返回内容）" },
+                usage = usage,
+                usageMissing = usage?.isAvailable != true,
+            ),
+        )
+        true
+    }
+
+    private suspend fun publishPreview(start: Run, handle: PendingConfirmationHandle, decoded: AgentDecodedCall) {
+        mutex.withLock {
+            val current = state.value
+            if (!isCurrent(start, current)) return
+            val tool = when (decoded) {
+                is AgentDecodedCall.CreateTask -> TaskWriteTool.CREATE
+                is AgentDecodedCall.UpdateTask -> TaskWriteTool.UPDATE
+                else -> TaskWriteTool.COMPLETE
+            }
+            mutableState.value = current.copy(
+                phase = AgentRunPhase.AWAITING_CONFIRMATION,
+                activeRunId = null,
+                pendingConfirmation = handle,
+                lastError = null,
+                statusHint = null,
+                messages = current.messages + message(
+                    role = AgentMessageRole.ASSISTANT,
+                    content = "已生成写入预览，核对无误后点「确认写入」；只有你点确认才会真正保存。",
+                    traces = listOf(AgentToolTrace(tool.wireName, "已生成待确认预览")),
+                ),
+            )
+        }
+    }
+
+    private suspend fun finishFailure(start: Run, message: String, code: AiProbeErrorCode?): PendingConfirmationHandle? {
+        mutex.withLock {
+            val current = state.value
+            if (!isCurrent(start, current)) return null
+            mutableState.value = current.copy(
+                phase = AgentRunPhase.FAILED,
+                activeRunId = null,
+                lastError = message,
+                statusHint = null,
+                messages = current.messages + message(
+                    role = AgentMessageRole.ASSISTANT,
+                    content = message,
+                    errorCode = code,
+                    canRetry = code != null,
+                ),
+            )
+        }
+        return null
+    }
+
+    private suspend fun reset(clearMessages: Boolean) {
+        mutex.withLock {
+            activeJob?.cancel()
+            val current = state.value
+            val newSessionId = sessionIdFactory()
+            gate.invalidateAll(current.enabled, newSessionId, current.configRevision)
+            mutableState.value = current.copy(
+                sessionId = newSessionId,
+                activeRunId = null,
+                pendingConfirmation = null,
+                phase = if (clearMessages) AgentRunPhase.IDLE else AgentRunPhase.CANCELLED,
+                messages = if (clearMessages) emptyList() else current.messages,
+                statusHint = null,
+                lastError = null,
+                modelRequestCountInRun = 0,
+                toolRoundCountInRun = 0,
+            )
+        }
+    }
+
+    private fun isCurrent(start: Run, current: AgentSessionState): Boolean =
+        current.enabled &&
+            current.sessionId == start.sessionId &&
+            current.configRevision == start.configRevision &&
+            current.activeRunId == start.runId
+
+    // ---------- 上下文 ----------
+
+    private fun historyWire(): List<ModelAdapter.Message> {
+        val picked = ArrayList<ModelAdapter.Message>()
+        var chars = 0
+        for (item in state.value.messages.asReversed()) {
+            if (picked.size >= limits.maxContextMessages) break
+            if (chars + item.content.length > limits.maxContextChars && picked.isNotEmpty()) break
+            val role = when (item.role) {
+                AgentMessageRole.USER -> "user"
+                AgentMessageRole.ASSISTANT -> "assistant"
+                AgentMessageRole.SYSTEM_NOTICE -> "user"
+            }
+            val content = if (item.role == AgentMessageRole.SYSTEM_NOTICE) "系统提示：${item.content}" else item.content
+            picked.add(ModelAdapter.Message(role, content))
+            chars += content.length
+        }
+        return picked.asReversed()
+    }
+
+    private fun systemPrompt(): String {
+        val date = LocalDateTime.now(clock).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+        return buildString {
+            appendLine("你是「课程任务管家」应用内的助手，只处理用户本机的课程、课表与任务。")
+            appendLine("今天是 $date（本地时间）。")
+            appendLine("规则：")
+            appendLine("1. 只使用提供的工具获取数据；没有任何工具能读学校账号、密码或教务 Cookie，也不要询问这些信息。")
+            appendLine("2. 任务 id 与 version 必须来自 query_tasks 的真实返回，禁止编造或猜测。")
+            appendLine("3. 新建/修改/完成任务只能调用 create_task / update_task / complete_task 生成预览，真正保存由用户点确认。")
+            appendLine("4. 日期或任务存在歧义时，先向用户澄清，不要自行假设。")
+            appendLine("5. 已生成预览后不要重复调用写工具，等用户确认或取消。")
+            appendLine("6. 用简体中文回答，简洁，不超过 200 字。")
+        }
+    }
+
+    // ---------- 工具结果编码 ----------
+
+    private suspend fun queryCoursesJson(params: QueryCoursesParams): String {
+        val result = runCatchingTool { query.queryCourses(params) }
+            ?: return errorJson("tool_failed", "课程查询失败，请稍后重试。")
+        result.error?.let { return errorJson(it.code, it.message) }
+        result.ambiguity?.let { return ambiguityJson(result) }
+        val data = result.data ?: return errorJson("tool_failed", "课程查询没有结果。")
+        return coursesJson(data)
+    }
+
+    private suspend fun queryTasksJson(params: QueryTasksParams): String {
+        val result = runCatchingTool { query.queryTasks(params) }
+            ?: return errorJson("tool_failed", "任务查询失败，请稍后重试。")
+        result.error?.let { return errorJson(it.code, it.message) }
+        result.ambiguity?.let { return ambiguityJson(result) }
+        val data = result.data ?: return errorJson("tool_failed", "任务查询没有结果。")
+        return tasksJson(data)
+    }
+
+    /** 查询实现本身不抛业务异常；这里只兜住防御性异常，避免把堆栈带进对话。 */
+    private suspend fun <T> runCatchingTool(block: suspend () -> T): T? = try {
+        block()
+    } catch (cancel: CancellationException) {
+        throw cancel
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun ambiguityJson(result: QueryResult<*>): String {
+        val ambiguity = result.ambiguity ?: return errorJson("tool_failed", "查询结果不明确。")
+        return JSONObject()
+            .put("ambiguity", ambiguity.code)
+            .put("message", ambiguity.message)
+            .put("candidateIds", JSONArray(ambiguity.candidateIds))
+            .put("candidateTitles", JSONArray(ambiguity.candidateTitles))
+            .toString()
+    }
+
+    private fun coursesJson(data: CoursesData): String = JSONObject()
+        .put("semesterConfigured", data.semesterConfigured)
+        .put("semesterStartDate", data.semesterStartDate?.toString())
+        .put("currentWeek", data.currentWeek)
+        .put("courses", JSONArray().apply {
+            data.courses.forEach { course ->
+                put(JSONObject()
+                    .put("courseId", course.courseId)
+                    .put("title", course.title)
+                    .put("teacher", course.teacher)
+                    .put("schedules", JSONArray().apply {
+                        course.schedules.forEach { slot ->
+                            put(JSONObject()
+                                .put("scheduleId", slot.scheduleId)
+                                .put("dayOfWeek", slot.dayOfWeek)
+                                .put("startPeriod", slot.startPeriod)
+                                .put("endPeriod", slot.endPeriod)
+                                .put("location", slot.location)
+                                .put("weeksMask", slot.weeksMask)
+                                .put("weeksText", slot.weeksText))
+                        }
+                    }))
+            }
+        })
+        .toString()
+
+    private fun tasksJson(data: TasksData): String = JSONObject()
+        .put("tasks", JSONArray().apply {
+            data.tasks.forEach { task ->
+                put(JSONObject()
+                    .put("id", task.id)
+                    .put("version", task.version)
+                    .put("title", task.title)
+                    .put("type", task.type)
+                    .put("dueAt", task.dueAt)
+                    .put("courseId", task.courseId)
+                    .put("courseName", task.courseName)
+                    .put("completed", task.completed))
+            }
+        })
+        .toString()
+
+    private fun errorJson(code: String, message: String): String =
+        JSONObject().put("error", code).put("message", message).toString()
+
+    private fun toolMessage(callId: String, payload: String): ModelAdapter.Message =
+        ModelAdapter.Message(role = "tool", content = payload, toolCallId = callId)
+
+    // ---------- 消息构造 ----------
+
+    private fun message(
+        role: AgentMessageRole,
+        content: String,
+        traces: List<AgentToolTrace> = emptyList(),
+        usage: TokenUsage? = null,
+        usageMissing: Boolean = false,
+        errorCode: AiProbeErrorCode? = null,
+        canRetry: Boolean = false,
+    ) = AgentMessage(
+        id = messageIdFactory(),
+        role = role,
+        content = content,
+        toolTraces = traces,
+        usage = usage,
+        usageMissingHint = usageMissing,
+        errorCode = errorCode,
+        canRetry = canRetry,
+    )
+
+    private fun notice(content: String) = message(AgentMessageRole.SYSTEM_NOTICE, content)
+
+    private companion object {
+        val BUSY_PHASES = setOf(
+            AgentRunPhase.WAITING_MODEL,
+            AgentRunPhase.RUNNING_TOOLS,
+            AgentRunPhase.AWAITING_CONFIRMATION,
+            AgentRunPhase.COMMITTING,
+        )
+    }
+}
