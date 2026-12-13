@@ -8,6 +8,7 @@ import com.coursekeeper.data.WriteReceipt
 import com.coursekeeper.data.model.CourseRecord
 import com.coursekeeper.data.model.DataSnapshot
 import com.coursekeeper.data.model.PeriodRecord
+import com.coursekeeper.data.model.RecordSource
 import com.coursekeeper.data.model.ScheduleRecord
 import com.coursekeeper.data.model.SemesterRecord
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +79,19 @@ class CourseViewModelTest {
         nowProvider: () -> LocalDateTime = { now },
         ticks: Flow<Unit> = flowOf(Unit),
     ) = CourseViewModel(FakeService(now), writer, snapshots, nowProvider, ticks)
+
+    @Test
+    fun courseDetailsKeepSourceEvenForIdenticalTitles() = runTest {
+        val synced = course.copy(id = "sync", source = RecordSource.SYNC)
+        val model = viewModel(MutableStateFlow(snapshot().copy(courses = listOf(course, synced))))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect { } }
+        advanceUntilIdle()
+
+        assertEquals(
+            mapOf(course.id to RecordSource.MANUAL, synced.id to RecordSource.SYNC),
+            model.uiState.value.courses.associate { it.id to it.source },
+        )
+    }
 
     @Test
     fun `初始显示当前教学周与本周课程`() = runTest {

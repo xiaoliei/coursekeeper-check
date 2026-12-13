@@ -8,6 +8,7 @@ import com.coursekeeper.data.DataException
 import com.coursekeeper.data.ScheduleDraft
 import com.coursekeeper.data.model.DataSnapshot
 import com.coursekeeper.data.model.PeriodRecord
+import com.coursekeeper.data.model.RecordSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +42,7 @@ data class CourseSummary(
     val id: String,
     val title: String,
     val teacher: String?,
+    val source: RecordSource,
     val version: Long,
     val schedules: List<ScheduleDraft>,
 )
@@ -241,6 +243,7 @@ class CourseViewModel(
                     id = course.id,
                     title = course.title,
                     teacher = course.teacher,
+                    source = course.source,
                     version = course.version,
                     schedules = snapshot.schedules
                         .filter { it.courseId == course.id }

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.coursekeeper.data.CourseDraft
 import com.coursekeeper.data.ScheduleDraft
 import com.coursekeeper.data.model.PeriodRecord
+import com.coursekeeper.data.model.RecordSource
 import com.coursekeeper.data.model.ScheduleWeeks
 import com.coursekeeper.ui.components.EmptyState
 import com.coursekeeper.ui.components.KeeperCard
@@ -636,12 +637,16 @@ private fun CourseDetailDialog(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by remember(course.id, course.source, course.version) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(course.title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val scroll = key(confirmDelete) { rememberScrollState() }
+            Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (confirmDelete) {
+                    Text("删除后任务本身保留，但会显示「课程已删除」；即使新建同名课程，也不会自动重新关联。", color = ConflictColor, fontSize = 12.sp)
+                }
                 Text("教师：${course.teacher?.takeIf { it.isNotBlank() } ?: "未填写"}", fontSize = 13.sp)
                 course.schedules.forEach { schedule ->
                     Text(
@@ -650,9 +655,6 @@ private fun CourseDetailDialog(
                         fontSize = 12.sp,
                         color = KeeperMuted,
                     )
-                }
-                if (confirmDelete) {
-                    Text("删除后该课程的所有排课一并移除，关联任务保留。", color = ConflictColor, fontSize = 12.sp)
                 }
             }
         },
@@ -666,7 +668,7 @@ private fun CourseDetailDialog(
         dismissButton = {
             if (confirmDelete) {
                 TextButton(onClick = { confirmDelete = false }) { Text("取消") }
-            } else {
+            } else if (course.source == RecordSource.MANUAL) {
                 TextButton(onClick = { confirmDelete = true }) { Text("删除", color = ConflictColor) }
             }
         },
