@@ -107,6 +107,10 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    // C 的 R08/R12 真机验收：设备内 MockWebServer 以临时证书走真实 HTTPS/JSON，
+    // 不落盘、不提交任何私钥，也不改生产/debug 的信任配置。
+    androidTestImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    androidTestImplementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
     // Compose's transitive Espresso 3.5.0 uses InputManager reflection removed in API 37.
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

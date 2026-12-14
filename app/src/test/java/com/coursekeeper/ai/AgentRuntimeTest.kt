@@ -370,6 +370,25 @@ class AgentRuntimeTest {
     }
 
     @Test
+    fun onlyRetryableModelFailuresOfferRetry() = runTest {
+        val h = Harness(
+            ModelAdapter.CompletionResult.Failure(
+                AiProbeErrorCode.NETWORK_OR_TIMEOUT, "连接模型服务超时，请检查网络后重试", retryable = true,
+            ),
+            ModelAdapter.CompletionResult.Failure(
+                AiProbeErrorCode.QUOTA_EXCEEDED, "服务账户额度不足，请前往服务商处理", retryable = false,
+            ),
+        )
+        h.syncGate()
+
+        h.runtime.send("第一条")
+        assertTrue(h.runtime.state.value.messages.last().canRetry)
+
+        h.runtime.send("第二条")
+        assertFalse(h.runtime.state.value.messages.last().canRetry)
+    }
+
+    @Test
     fun cancelMarksCancelledAndKeepsNoBusyPhase() = runTest {
         val tools = TaskWriteTools(FakeGateway())
         val gate = GatedTaskWriteConfirmationPort(tools)

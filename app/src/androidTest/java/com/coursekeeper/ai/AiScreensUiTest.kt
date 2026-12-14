@@ -165,7 +165,10 @@ class AiScreensUiTest {
     }
 
     private fun scrollTo(text: String) {
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+        // 真机输入法聚焦时输入框也会暴露 ScrollBy，必须限定到纵向滚动容器，否则命中 2 个节点。
+        compose.onNode(
+            hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
+        ).performScrollToNode(hasText(text))
     }
 
     private class CountingProbes(private val delegate: AiProbePort) : AiProbePort {

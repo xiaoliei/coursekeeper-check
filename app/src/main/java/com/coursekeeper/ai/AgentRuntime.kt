@@ -260,7 +260,7 @@ internal class AgentRuntime(
                         autoRetried = true
                         continue
                     }
-                    return finishFailure(start, result.userMessage, result.code)
+                    return finishFailure(start, result.userMessage, result.code, result.retryable)
                 }
 
                 is ModelAdapter.CompletionResult.Success -> {
@@ -446,7 +446,12 @@ internal class AgentRuntime(
         }
     }
 
-    private suspend fun finishFailure(start: Run, message: String, code: AiProbeErrorCode?): PendingConfirmationHandle? {
+    private suspend fun finishFailure(
+        start: Run,
+        message: String,
+        code: AiProbeErrorCode?,
+        retryable: Boolean = false,
+    ): PendingConfirmationHandle? {
         mutex.withLock {
             val current = state.value
             if (!isCurrent(start, current)) return null
@@ -458,7 +463,9 @@ internal class AgentRuntime(
                     role = AgentMessageRole.ASSISTANT,
                     content = message,
                     errorCode = code,
-                    canRetry = code != null,
+                    // 仅 F 标记为“用户手动重试有意义”的失败才展示重试入口（A01 §2.2）：
+                    // 额度不足/鉴权失败/地址或协议错误不能靠重试解决。
+                    canRetry = retryable,
                 ),
             )
         }
