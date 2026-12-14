@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.agent.QueryWriteLinkTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:07:31.634Z" time="0.265">
+  <testcase name="query result drives a full replacement update without early writes" classname="com.coursekeeper.agent.QueryWriteLinkTest" time="0.096" />
+  <testcase name="query dueAt uses minute format and parses back to the stored record" classname="com.coursekeeper.agent.QueryWriteLinkTest" time="0.057" />
+  <testcase name="query id and version drive complete and the new version is queryable" classname="com.coursekeeper.agent.QueryWriteLinkTest" time="0.05" />
+  <testcase name="stale query version is rejected after an external edit" classname="com.coursekeeper.agent.QueryWriteLinkTest" time="0.052" />
+</testsuite>

@@ -13,7 +13,10 @@ import com.coursekeeper.agent.query.TasksData
 import com.coursekeeper.data.TaskDraft
 import com.coursekeeper.data.WriteReceipt
 import com.coursekeeper.data.ai.ModelAdapter
-import com.coursekeeper.data.model.TaskType
+import com.coursekeeper.data.model.*
+import com.coursekeeper.agent.query.AgentQueryTools
+import java.time.LocalDate
+import org.json.JSONObject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -116,7 +119,7 @@ class AgentRuntimeTest {
         }
     }
 
-    private class Harness(vararg results: ModelAdapter.CompletionResult, limits: AgentLimits = AgentLimits()) {
+    private class Harness(vararg results: ModelAdapter.CompletionResult, limits: AgentLimits = AgentLimits(), query: AgentQueryPort = FakeQuery()) {
         val state = MutableStateFlow(verifiedSnapshot())
         val requests = mutableListOf<AgentCompletionRequest>()
         private val queue = ArrayDeque(results.toList())
@@ -130,7 +133,7 @@ class AgentRuntimeTest {
                     ?: error("没有为第 ${requests.size} 次模型调用准备返回值")
             },
             config = state,
-            query = FakeQuery(),
+            query = query,
             writeTools = tools,
             gate = gate,
             limits = limits,
@@ -138,6 +141,104 @@ class AgentRuntimeTest {
 
         /** 真实装配里由 E 的 invalidator 首次回调完成；测试显式同步一次闸门种子。 */
         suspend fun syncGate() = runtime.onConfigOrEnabledChanged(state.value.revision, state.value.enabled)
+    }
+
+    @Test
+    fun realQueriesExposeOnlyWhitelistedToolFields() = runTest {
+        val day = LocalDate.of(2026, 9, 7)
+        val snapshot = DataSnapshot(
+            semesters = listOf(SemesterRecord("term", "秋季", day, 16)),
+            courses = listOf(CourseRecord("c", "示例课", "term", "教师", externalId = "hidden-account")),
+            schedules = listOf(ScheduleRecord("s", "c", 1, 1, 2, 7L, location = "A1")),
+            tasks = listOf(TaskRecord("t", "练习", TaskType.HOMEWORK, day.atTime(23, 59, 59),
+                courseId = "c", version = 9, schoolSubmission = "<html>private</html>", sourceCourseId = "hidden-id")),
+        )
+        val h = Harness(
+            toolCall("a", AgentToolName.QUERY_COURSES, """{"week":1,"keyword":"示例"}"""),
+            toolCall("b", AgentToolName.QUERY_TASKS, """{"dueFrom":"2026-09-07","dueTo":"2026-09-07","keyword":"练"}"""),
+            answer("已查询"),
+            query = AgentQueryTools({ snapshot }, { day }),
+        )
+        h.syncGate()
+        h.runtime.send("列出本周示例课和今天的练习")
+        assertEquals(3, h.requests.size)
+        val payloads = h.requests.last().messages.filter { it.role == "tool" }.map { it.content }
+        assertEquals(2, payloads.size)
+        assertFalse(payloads.any { "hidden-" in it || "<html>" in it || "private" in it })
+        fun JSONObject.checkKeys(vararg names: String) = assertEquals(names.toSet(), keys().asSequence().toSet())
+        val courses = JSONObject(payloads.first())
+        courses.checkKeys("semesterConfigured", "semesterStartDate", "currentWeek", "courses")
+        val course = courses.getJSONArray("courses").getJSONObject(0)
+        course.checkKeys("courseId", "title", "teacher", "schedules")
+        val slot = course.getJSONArray("schedules").getJSONObject(0)
+        slot.checkKeys("scheduleId", "dayOfWeek", "startPeriod", "endPeriod", "location", "weeksMask", "weeksText")
+        assertEquals("7", slot.get("weeksMask"))
+        assertEquals("1-3", slot.getString("weeksText"))
+        val tasks = JSONObject(payloads.last())
+        tasks.checkKeys("tasks")
+        val task = tasks.getJSONArray("tasks").getJSONObject(0)
+        task.checkKeys("id", "version", "title", "type", "dueAt", "courseId", "courseName", "completed")
+        assertEquals("t", task.getString("id"))
+        assertEquals(9L, task.getLong("version"))
+        assertEquals("2026-09-07T23:59", task.getString("dueAt"))
+    }
+
+    @Test
+    fun missingSemesterStopsAtQuestionAndNewSessionClearsIt() = runTest {
+        val h = Harness(
+            toolCall("q", AgentToolName.QUERY_COURSES, """{"week":1}"""),
+            toolCall("w", AgentToolName.COMPLETE_TASK, """{"id":"task-1","completed":true,"expectedVersion":3}"""),
+            query = AgentQueryTools({ DataSnapshot() }),
+        )
+        h.syncGate()
+        h.runtime.send("第一周有什么课")
+        assertEquals(AgentRunPhase.CLARIFYING, h.runtime.state.value.phase)
+        assertEquals(1, h.requests.size)
+        assertTrue(h.runtime.state.value.messages.last().content.contains("学期"))
+        h.runtime.startNewSession(null)
+        h.runtime.send("完成任务")
+        assertEquals(AgentRunPhase.AWAITING_CONFIRMATION, h.runtime.state.value.phase)
+        assertEquals(0, h.gateway.writes)
+    }
+
+    @Test
+    fun invalidCalendarArgumentsReturnToolErrorsWithoutPreview() = runTest {
+        for (args in listOf("""{"date":"2026-02-30"}""", """{"week":0}""")) {
+            val h = Harness(toolCall("q", AgentToolName.QUERY_COURSES, args), answer("请检查日期或周次"))
+            h.syncGate()
+            h.runtime.send("查询课程")
+            val reply = h.requests[1].messages.last()
+            assertEquals("tool", reply.role)
+            assertTrue(JSONObject(reply.content).has("error"))
+            assertNull(h.runtime.state.value.pendingConfirmation)
+            assertEquals(0, h.gateway.writes)
+        }
+    }
+
+    @Test
+    fun courseClarificationResolvesWithDateAndReturnsToIdle() = runTest {
+        val day = LocalDate.of(2026, 9, 7)
+        val snapshot = DataSnapshot(
+            semesters = listOf(SemesterRecord("term", "秋季", day, 16)),
+            courses = listOf(CourseRecord("a", "数学", "term", "甲"), CourseRecord("b", "数学", "term", "乙")),
+            schedules = listOf(ScheduleRecord("s1", "a", 1, 1, 2, 1L), ScheduleRecord("s2", "b", 2, 1, 2, 1L)),
+        )
+        val h = Harness(
+            toolCall("q", AgentToolName.QUERY_COURSES, """{"keyword":"数学"}"""),
+            toolCall("r", AgentToolName.QUERY_COURSES, """{"keyword":"数学","date":"2026-09-07"}"""),
+            answer("周一是甲老师的数学课"),
+            query = AgentQueryTools({ snapshot }, { day }),
+        )
+        h.syncGate()
+        h.runtime.send("数学是谁教的")
+        assertEquals(AgentRunPhase.CLARIFYING, h.runtime.state.value.phase)
+        assertEquals(1, h.requests.size)
+        h.runtime.send("9月7日那门")
+        val rows = JSONObject(h.requests.last().messages.last().content).getJSONArray("courses")
+        assertEquals(1, rows.length())
+        assertEquals("a", rows.getJSONObject(0).getString("courseId"))
+        assertEquals(AgentRunPhase.IDLE, h.runtime.state.value.phase)
+        assertEquals(0, h.gateway.writes)
     }
 
     private fun answer(text: String) = ModelAdapter.CompletionResult.Success(
@@ -368,6 +469,65 @@ class AgentRuntimeTest {
         runtime.send("再问一次")
         assertEquals(AgentRunPhase.IDLE, runtime.state.value.phase)
         assertTrue(runtime.state.value.messages.last().content.contains("第二轮正常"))
+    }
+}
+
+class ClarificationRoomTest : com.coursekeeper.data.DataTestBase() {
+    @Test
+    fun duplicateThenDateThenConfirmChangesOnlyChosenTask() = runTest {
+        val day = LocalDate.of(2026, 12, 16)
+        val first = repository.createTask(draft("报告").copy(dueAt = day.atTime(12, 0)))
+        val other = repository.createTask(draft("报告").copy(dueAt = day.plusDays(1).atTime(18, 0)))
+        val query = AgentQueryTools({ repository.snapshot() }, { day })
+        val tools = TaskWriteTools(com.coursekeeper.agent.RepositoryTaskWriteGateway(repository))
+        val gate = GatedTaskWriteConfirmationPort(tools)
+        val config = MutableStateFlow(verifiedSnapshot())
+        fun call(name: String, args: String) = ModelAdapter.ToolCallRequest("call-" + name, name, args)
+        fun complete(id: String, version: Long) = call(AgentToolName.COMPLETE_TASK,
+            JSONObject().put("id", id).put("expectedVersion", version).put("completed", true).toString())
+        val byDate = call(AgentToolName.QUERY_TASKS,
+            """{"keyword":"报告","dueFrom":"2026-12-16","dueTo":"2026-12-16"}""")
+        var step = 0
+        val runtime = AgentRuntime(
+            client = AgentCompletion { request ->
+                val calls = when (++step) {
+                    1 -> listOf(complete(other.id, other.version),
+                        call(AgentToolName.QUERY_TASKS, """{"keyword":"报告"}"""))
+                    2 -> listOf(complete(first.id, first.version))
+                    3, 5 -> listOf(byDate)
+                    4 -> listOf(complete(other.id, other.version))
+                    6 -> {
+                        val rows = JSONObject(request.messages.last().content).getJSONArray("tasks")
+                        assertEquals(1, rows.length())
+                        val row = rows.getJSONObject(0)
+                        listOf(complete(row.getString("id"), row.getLong("version")))
+                    }
+                    else -> error("unexpected model request")
+                }
+                ModelAdapter.CompletionResult.Success(ModelAdapter.Completion(null, calls, null))
+            },
+            config = config, query = query, writeTools = tools, gate = gate,
+        )
+        runtime.onConfigOrEnabledChanged(config.value.revision, true)
+        val before = repository.snapshot().tasks.associateBy { it.id }
+        for (prompt in listOf("完成报告", "继续", "16日截止的报告")) {
+            runtime.send(prompt)
+            assertEquals(AgentRunPhase.CLARIFYING, runtime.state.value.phase)
+            assertNull(runtime.state.value.pendingConfirmation)
+            assertEquals(before, repository.snapshot().tasks.associateBy { it.id })
+        }
+        runtime.send("只完成12月16日的报告")
+        assertEquals(AgentRunPhase.AWAITING_CONFIRMATION, runtime.state.value.phase)
+        assertEquals(before, repository.snapshot().tasks.associateBy { it.id })
+        val handle = requireNotNull(runtime.state.value.pendingConfirmation)
+        assertTrue(gate.confirm(handle) is TaskConfirmOutcome.Committed)
+        runtime.reportConfirmationOutcome(handle.binding, "已完成", true)
+        assertEquals(AgentRunPhase.IDLE, runtime.state.value.phase)
+        val rows = query.queryTasks(QueryTasksParams(status = com.coursekeeper.agent.query.TaskStatusFilter.ALL))
+            .data!!.tasks.associateBy { it.id }
+        assertTrue(rows.getValue(first.id).completed)
+        assertEquals(first.version + 1, rows.getValue(first.id).version)
+        assertEquals(before[other.id], repository.getTask(other.id))
     }
 }
 

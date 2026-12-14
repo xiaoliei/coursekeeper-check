@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.ai.AiWriteGateWiringTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:19.836Z" time="0.01">
+  <testcase name="invalidateAll closes the gate and revokes pending tokens" classname="com.coursekeeper.ai.AiWriteGateWiringTest" time="0.002" />
+  <testcase name="confirmation handle text never contains the raw token" classname="com.coursekeeper.ai.AiWriteGateWiringTest" time="0.001" />
+  <testcase name="fromWriteTools wires external tools and seeds the gate from the provider" classname="com.coursekeeper.ai.AiWriteGateWiringTest" time="0.001" />
+  <testcase name="placeholder seed keeps the gate closed until wired" classname="com.coursekeeper.ai.AiWriteGateWiringTest" time="0.002" />
+  <testcase name="fromPorts shares the external gate with the runtime" classname="com.coursekeeper.ai.AiWriteGateWiringTest" time="0.001" />
+  <testcase name="stale session or revision aborts with zero writes" classname="com.coursekeeper.ai.AiWriteGateWiringTest" time="0.001" />
+  <testcase name="fromWriteTools defaults to a closed gate" classname="com.coursekeeper.ai.AiWriteGateWiringTest" time="0.001" />
+  <testcase name="seeded gate commits when session and revision match" classname="com.coursekeeper.ai.AiWriteGateWiringTest" time="0.001" />
+</testsuite>

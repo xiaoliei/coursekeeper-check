@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.ai.AgentChatViewModelTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:19.033Z" time="0.107">
+  <testcase name="queries and preview confirmation report a safe receipt to the session" classname="com.coursekeeper.ai.AgentChatViewModelTest" time="0.084" />
+  <testcase name="cancel revokes preview clears pending state and reports no commit" classname="com.coursekeeper.ai.AgentChatViewModelTest" time="0.005" />
+  <testcase name="late old session or revision handles never open confirmation" classname="com.coursekeeper.ai.AgentChatViewModelTest" time="0.002" />
+  <testcase name="disabled agent rejects prompt without sending a request" classname="com.coursekeeper.ai.AgentChatViewModelTest" time="0.001" />
+  <testcase name="config change or disable cancels in flight demo work without publishing a preview" classname="com.coursekeeper.ai.AgentChatViewModelTest" time="0.003" />
+  <testcase name="stop cancels a running demo request and invalidates a pending preview" classname="com.coursekeeper.ai.AgentChatViewModelTest" time="0.006" />
+  <testcase name="rate limit and timeout can retry without changing tasks courses or config" classname="com.coursekeeper.ai.AgentChatViewModelTest" time="0.006" />
+</testsuite>

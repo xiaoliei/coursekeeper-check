@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.course.CourseViewModelTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:20.049Z" time="0.106">
+  <testcase name="跨周后本周页签跟随新教学周" classname="com.coursekeeper.course.CourseViewModelTest" time="0.036" />
+  <testcase name="courseDetailsKeepSourceEvenForIdenticalTitles" classname="com.coursekeeper.course.CourseViewModelTest" time="0.004" />
+  <testcase name="页签切换今日上周下周" classname="com.coursekeeper.course.CourseViewModelTest" time="0.004" />
+  <testcase name="翻到下一周再回到本周" classname="com.coursekeeper.course.CourseViewModelTest" time="0.003" />
+  <testcase name="版本冲突转成人话" classname="com.coursekeeper.course.CourseViewModelTest" time="0.004" />
+  <testcase name="未设学期时是 NO_SEMESTER" classname="com.coursekeeper.course.CourseViewModelTest" time="0.004" />
+  <testcase name="新建学期默认起始日为今天所在周的周一" classname="com.coursekeeper.course.CourseViewModelTest" time="0.001" />
+  <testcase name="保存课程把草稿交给写侧" classname="com.coursekeeper.course.CourseViewModelTest" time="0.006" />
+  <testcase name="保存学期时一并写入节次时间" classname="com.coursekeeper.course.CourseViewModelTest" time="0.005" />
+  <testcase name="只填了部分节次时刻时仍可创建后面的节次" classname="com.coursekeeper.course.CourseViewModelTest" time="0.003" />
+  <testcase name="空标题被拦下 不调用写侧" classname="com.coursekeeper.course.CourseViewModelTest" time="0.003" />
+  <testcase name="跨零点后今日列表按新日期刷新" classname="com.coursekeeper.course.CourseViewModelTest" time="0.004" />
+  <testcase name="初始显示当前教学周与本周课程" classname="com.coursekeeper.course.CourseViewModelTest" time="0.002" />
+  <testcase name="结束节超过本学期节次数被拦下" classname="com.coursekeeper.course.CourseViewModelTest" time="0.003" />
+  <testcase name="设置学期成功后进入 READY" classname="com.coursekeeper.course.CourseViewModelTest" time="0.003" />
+  <testcase name="只改周数时起始日保持不变" classname="com.coursekeeper.course.CourseViewModelTest" time="0.003" />
+  <testcase name="最后一周点下周不会越界" classname="com.coursekeeper.course.CourseViewModelTest" time="0.003" />
+  <testcase name="边界周不能继续翻" classname="com.coursekeeper.course.CourseViewModelTest" time="0.006" />
+  <testcase name="删除课程调用写侧并移除课程" classname="com.coursekeeper.course.CourseViewModelTest" time="0.004" />
+  <testcase name="节次时间非法被拦下 不调用写侧" classname="com.coursekeeper.course.CourseViewModelTest" time="0.002" />
+  <testcase name="已有学期回填保存的起始日" classname="com.coursekeeper.course.CourseViewModelTest" time="0.002" />
+</testsuite>

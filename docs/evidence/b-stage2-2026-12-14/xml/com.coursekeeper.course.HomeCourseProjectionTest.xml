@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.course.HomeCourseProjectionTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:07:33.594Z" time="0.004">
+  <testcase name="有节次时刻表时算下一节课与分钟提示" classname="com.coursekeeper.course.HomeCourseProjectionTest" time="0.003" />
+  <testcase name="部分节次表缺少时刻时不误报今日课程已结束" classname="com.coursekeeper.course.HomeCourseProjectionTest" time="0.0" />
+  <testcase name="当天课程全部结束后给出结束提示" classname="com.coursekeeper.course.HomeCourseProjectionTest" time="0.0" />
+  <testcase name="未设学期映射为 NoSemester" classname="com.coursekeeper.course.HomeCourseProjectionTest" time="0.0" />
+  <testcase name="跨节次课程按条目计数 并给出节次文案" classname="com.coursekeeper.course.HomeCourseProjectionTest" time="0.0" />
+  <testcase name="教学周内即使没课也是 Ready 且计数为 0" classname="com.coursekeeper.course.HomeCourseProjectionTest" time="0.0" />
+  <testcase name="已配学期但不在教学周映射为 NotInTerm" classname="com.coursekeeper.course.HomeCourseProjectionTest" time="0.001" />
+</testsuite>

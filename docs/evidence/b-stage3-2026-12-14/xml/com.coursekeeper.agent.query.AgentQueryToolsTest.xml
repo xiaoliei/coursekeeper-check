@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.agent.query.AgentQueryToolsTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:18.934Z" time="0.093">
+  <testcase name="课程关键词回退学校课程名" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.047" />
+  <testcase name="周次越界返回 WEEK_OUT_OF_RANGE" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.005" />
+  <testcase name="dueAt 截到分钟且 version 原样透传" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.001" />
+  <testcase name="截止日期过滤排除截止待定" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.002" />
+  <testcase name="快照读取失败返回 NO_DATA_SNAPSHOT" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.006" />
+  <testcase name="未设学期时返回全部课程并标记未配置" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.006" />
+  <testcase name="关键词忽略大小写且空白视为不过滤" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.002" />
+  <testcase name="sameCourseNameNeedsDateButUnfilteredListKeepsBoth" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.001" />
+  <testcase name="空结果不是错误" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.002" />
+  <testcase name="周次以位图字符串返回" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.001" />
+  <testcase name="任务按状态与类型过滤" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.002" />
+  <testcase name="visibleCandidatesAreBoundedButLaterDatesRemainSelectable" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.009" />
+  <testcase name="按日期返回该周该天的课程且只保留命中排课" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.001" />
+  <testcase name="同标题多条任务返回 DUPLICATE_TITLE 候选" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.002" />
+  <testcase name="未设学期按日期查询返回澄清而不是猜" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.001" />
+  <testcase name="日期在学期外返回 DATE_OUTSIDE_TERM" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.002" />
+  <testcase name="日期与周次同时给出返回参数错误" classname="com.coursekeeper.agent.query.AgentQueryToolsTest" time="0.002" />
+</testsuite>

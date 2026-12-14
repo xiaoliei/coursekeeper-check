@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.ai.TaskWriteConfirmationControllerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:19.900Z" time="0.015">
+  <testcase name="R08 disable before acquiring gate aborts with zero writes" classname="com.coursekeeper.ai.TaskWriteConfirmationControllerTest" time="0.003" />
+  <testcase name="every confirmation state redacts tokens and mismatch is not expiry" classname="com.coursekeeper.ai.TaskWriteConfirmationControllerTest" time="0.002" />
+  <testcase name="concurrent double click submits once and invalidation preserves receipt" classname="com.coursekeeper.ai.TaskWriteConfirmationControllerTest" time="0.003" />
+  <testcase name="R08 disable during commit waits and preserves completed write" classname="com.coursekeeper.ai.TaskWriteConfirmationControllerTest" time="0.005" />
+  <testcase name="cancel revokes without confirming and cannot be submitted afterwards" classname="com.coursekeeper.ai.TaskWriteConfirmationControllerTest" time="0.002" />
+</testsuite>

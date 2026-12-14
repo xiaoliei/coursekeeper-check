@@ -7,9 +7,8 @@ import com.coursekeeper.agent.TaskWriteTools
 import com.coursekeeper.agent.TaskWriteWire
 import com.coursekeeper.agent.query.AgentQueryPort
 import com.coursekeeper.agent.query.CoursesData
-import com.coursekeeper.agent.query.QueryCoursesParams
-import com.coursekeeper.agent.query.QueryResult
-import com.coursekeeper.agent.query.QueryTasksParams
+import com.coursekeeper.agent.query.QueryAmbiguity
+import com.coursekeeper.agent.query.TaskItem
 import com.coursekeeper.agent.query.TasksData
 import com.coursekeeper.data.ai.AiCredentialStore
 import com.coursekeeper.data.ai.ModelAdapter
@@ -84,6 +83,8 @@ internal class AgentRuntime(
     )
     override val state: StateFlow<AgentSessionState> = mutableState.asStateFlow()
 
+    // 只在 mutex 内读写。新会话或配置切换时清除，取消单轮不解除澄清。
+    private var pendingQuestion: QueryAmbiguity? = null
     private var activeJob: Job? = null
 
     /** 装配时调用：把 E 的配置/凭据变更接到本会话（不绑这条，`setEnabled(true)` 会被拒绝）。 */
@@ -106,6 +107,7 @@ internal class AgentRuntime(
             val newSessionId = sessionIdFactory()
             // 先作废在途预览再切会话：迟到确认因 sessionId/revision 失配被拒（0 写入）。
             gate.invalidateAll(enabled, newSessionId, configRevision)
+            pendingQuestion = null
             mutableState.value = AgentSessionState(
                 sessionId = newSessionId,
                 configRevision = configRevision,
@@ -167,6 +169,7 @@ internal class AgentRuntime(
                 endpoint = snapshot.normalizedEndpoint,
                 model = snapshot.modelName,
                 history = history,
+                question = pendingQuestion,
             )
         }
 
@@ -201,6 +204,7 @@ internal class AgentRuntime(
     // ---------- 主循环 ----------
 
     private data class Run(
+        val question: QueryAmbiguity?,
         val sessionId: String,
         val configRevision: Long,
         val runId: String,
@@ -213,6 +217,17 @@ internal class AgentRuntime(
     /** 返回已发出的预览句柄（若有），供取消路径回收。 */
     private suspend fun runLoop(start: Run, prompt: String): PendingConfirmationHandle? {
         val tools = AgentToolSchemas.definitions()
+        var target: TaskItem? = null
+        var courseResolved = false
+        var courseId: String? = null
+        fun resolved(): Boolean {
+            val question = start.question ?: return true
+            return when (question.code) {
+                QueryAmbiguity.DUPLICATE_TITLE -> target?.id in question.candidateIds
+                QueryAmbiguity.DUPLICATE_COURSE -> courseId in question.candidateIds
+                else -> courseResolved
+            }
+        }
         val wire = ArrayList<ModelAdapter.Message>()
         wire.add(ModelAdapter.Message("system", systemPrompt()))
         wire.addAll(start.history)
@@ -251,7 +266,7 @@ internal class AgentRuntime(
                 is ModelAdapter.CompletionResult.Success -> {
                     val completion = result.completion
                     if (completion.toolCalls.isEmpty()) {
-                        if (publishAnswer(start, completion.content.orEmpty(), completion.usage)) return null
+                        publishAnswer(start, completion.content.orEmpty(), completion.usage, resolved())
                         return null
                     }
                     if (completion.toolCalls.size > limits.maxToolCallsPerRound) {
@@ -274,13 +289,28 @@ internal class AgentRuntime(
                     ))
                     publishPhase(start, AgentRunPhase.RUNNING_TOOLS)
 
-                    for (call in completion.toolCalls) {
-                        when (val decoded = AgentToolSchemas.decode(call.name, call.argumentsJson)) {
-                            is AgentDecodedCall.QueryCourses ->
-                                wire.add(toolMessage(call.id, queryCoursesJson(decoded.params)))
+                    // 同批先读后写，防止写调用排在歧义查询前面。
+                    val calls = completion.toolCalls.map { it to AgentToolSchemas.decode(it.name, it.argumentsJson) }
+                    for ((call, decoded) in calls.sortedBy { (_, action) ->
+                        if (action is AgentDecodedCall.QueryCourses || action is AgentDecodedCall.QueryTasks) 0 else 1
+                    }) {
+                        when (decoded) {
+                            is AgentDecodedCall.QueryCourses -> {
+                                val result = runCatchingTool { query.queryCourses(decoded.params) }
+                                result?.ambiguity?.let { return clarify(start, it) }
+                                courseId = result?.data?.courses?.singleOrNull()?.courseId
+                                courseResolved = result?.data != null && (decoded.params.date != null || decoded.params.week != null)
+                                wire.add(toolMessage(call.id, result?.data?.let(::coursesJson)
+                                    ?: errorJson(result?.error?.code ?: "tool_failed", result?.error?.message ?: "课程查询失败，请稍后重试。")))
+                            }
 
-                            is AgentDecodedCall.QueryTasks ->
-                                wire.add(toolMessage(call.id, queryTasksJson(decoded.params)))
+                            is AgentDecodedCall.QueryTasks -> {
+                                val result = runCatchingTool { query.queryTasks(decoded.params) }
+                                result?.ambiguity?.let { return clarify(start, it) }
+                                target = result?.data?.tasks?.singleOrNull()
+                                wire.add(toolMessage(call.id, result?.data?.let(::tasksJson)
+                                    ?: errorJson(result?.error?.code ?: "tool_failed", result?.error?.message ?: "任务查询失败，请稍后重试。")))
+                            }
 
                             is AgentDecodedCall.Invalid ->
                                 wire.add(toolMessage(call.id, errorJson(decoded.code, decoded.message)))
@@ -288,6 +318,22 @@ internal class AgentRuntime(
                             is AgentDecodedCall.CreateTask,
                             is AgentDecodedCall.UpdateTask,
                             is AgentDecodedCall.CompleteTask -> {
+                                start.question?.let { question ->
+                                    val matches = when (question.code) {
+                                        QueryAmbiguity.DUPLICATE_TITLE -> when (decoded) {
+                                            is AgentDecodedCall.UpdateTask -> decoded.id == target?.id && decoded.expectedVersion == target?.version
+                                            is AgentDecodedCall.CompleteTask -> decoded.id == target?.id && decoded.expectedVersion == target?.version
+                                            else -> false
+                                        }
+                                        QueryAmbiguity.DUPLICATE_COURSE -> when (decoded) {
+                                            is AgentDecodedCall.CreateTask -> decoded.draft.courseId == courseId
+                                            is AgentDecodedCall.UpdateTask -> decoded.draft.courseId == courseId
+                                            else -> false
+                                        }
+                                        else -> courseResolved
+                                    }
+                                    if (!resolved() || !matches) return clarify(start, question)
+                                }
                                 when (val preview = previewOf(decoded)) {
                                     is TaskWritePreviewResult.Ready -> {
                                         val handle = PendingConfirmationHandle(
@@ -344,12 +390,12 @@ internal class AgentRuntime(
         }
     }
 
-    /** 返回 false 表示这一轮已过期（会话/配置/运行被切换），迟到结果必须丢弃。 */
-    private suspend fun publishAnswer(start: Run, text: String, usage: TokenUsage?): Boolean = mutex.withLock {
+    private suspend fun publishAnswer(start: Run, text: String, usage: TokenUsage?, resolved: Boolean) = mutex.withLock {
         val current = state.value
-        if (!isCurrent(start, current)) return false
+        if (!isCurrent(start, current)) return@withLock
+        if (resolved) pendingQuestion = null
         mutableState.value = current.copy(
-            phase = AgentRunPhase.IDLE,
+            phase = if (resolved) AgentRunPhase.IDLE else AgentRunPhase.CLARIFYING,
             activeRunId = null,
             lastError = null,
             // 保留本轮“上下文已截断”提示，下一次 send 时才重置。
@@ -360,13 +406,27 @@ internal class AgentRuntime(
                 usageMissing = usage?.isAvailable != true,
             ),
         )
-        true
+    }
+
+    private suspend fun clarify(start: Run, question: QueryAmbiguity): PendingConfirmationHandle? {
+        mutex.withLock {
+            val current = state.value
+            if (!isCurrent(start, current)) return null
+            // 未解决的重名任务不能被一次无关的课程歧义覆盖。
+            pendingQuestion = start.question?.takeIf { it.code == QueryAmbiguity.DUPLICATE_TITLE } ?: question
+            mutableState.value = current.copy(
+                phase = AgentRunPhase.CLARIFYING, activeRunId = null, pendingConfirmation = null,
+                messages = current.messages + message(AgentMessageRole.ASSISTANT, question.message),
+            )
+        }
+        return null
     }
 
     private suspend fun publishPreview(start: Run, handle: PendingConfirmationHandle, decoded: AgentDecodedCall) {
         mutex.withLock {
             val current = state.value
             if (!isCurrent(start, current)) return
+            pendingQuestion = null
             val tool = when (decoded) {
                 is AgentDecodedCall.CreateTask -> TaskWriteTool.CREATE
                 is AgentDecodedCall.UpdateTask -> TaskWriteTool.UPDATE
@@ -409,6 +469,7 @@ internal class AgentRuntime(
         mutex.withLock {
             activeJob?.cancel()
             val current = state.value
+            if (clearMessages) pendingQuestion = null
             val newSessionId = sessionIdFactory()
             gate.invalidateAll(current.enabled, newSessionId, current.configRevision)
             mutableState.value = current.copy(
@@ -465,7 +526,7 @@ internal class AgentRuntime(
             appendLine("1. 只使用提供的工具获取数据；没有任何工具能读学校账号、密码或教务 Cookie，也不要询问这些信息。")
             appendLine("2. 任务 id 与 version 必须来自 query_tasks 的真实返回，禁止编造或猜测。")
             appendLine("3. 新建/修改/完成任务只能调用 create_task / update_task / complete_task 生成预览，真正保存由用户点确认。")
-            appendLine("4. 日期或任务存在歧义时，先向用户澄清，不要自行假设。")
+            appendLine("4. 日期或任务存在歧义时，先向用户澄清，不要自行假设。收到用户补充后必须按补充条件重新查询唯一目标，不能沿用旧版本。")
             appendLine("5. 已生成预览后不要重复调用写工具，等用户确认或取消。")
             appendLine("6. 用简体中文回答，简洁，不超过 200 字。")
         }
@@ -473,41 +534,12 @@ internal class AgentRuntime(
 
     // ---------- 工具结果编码 ----------
 
-    private suspend fun queryCoursesJson(params: QueryCoursesParams): String {
-        val result = runCatchingTool { query.queryCourses(params) }
-            ?: return errorJson("tool_failed", "课程查询失败，请稍后重试。")
-        result.error?.let { return errorJson(it.code, it.message) }
-        result.ambiguity?.let { return ambiguityJson(result) }
-        val data = result.data ?: return errorJson("tool_failed", "课程查询没有结果。")
-        return coursesJson(data)
-    }
-
-    private suspend fun queryTasksJson(params: QueryTasksParams): String {
-        val result = runCatchingTool { query.queryTasks(params) }
-            ?: return errorJson("tool_failed", "任务查询失败，请稍后重试。")
-        result.error?.let { return errorJson(it.code, it.message) }
-        result.ambiguity?.let { return ambiguityJson(result) }
-        val data = result.data ?: return errorJson("tool_failed", "任务查询没有结果。")
-        return tasksJson(data)
-    }
-
-    /** 查询实现本身不抛业务异常；这里只兜住防御性异常，避免把堆栈带进对话。 */
     private suspend fun <T> runCatchingTool(block: suspend () -> T): T? = try {
         block()
     } catch (cancel: CancellationException) {
         throw cancel
     } catch (_: Exception) {
         null
-    }
-
-    private fun ambiguityJson(result: QueryResult<*>): String {
-        val ambiguity = result.ambiguity ?: return errorJson("tool_failed", "查询结果不明确。")
-        return JSONObject()
-            .put("ambiguity", ambiguity.code)
-            .put("message", ambiguity.message)
-            .put("candidateIds", JSONArray(ambiguity.candidateIds))
-            .put("candidateTitles", JSONArray(ambiguity.candidateTitles))
-            .toString()
     }
 
     private fun coursesJson(data: CoursesData): String = JSONObject()

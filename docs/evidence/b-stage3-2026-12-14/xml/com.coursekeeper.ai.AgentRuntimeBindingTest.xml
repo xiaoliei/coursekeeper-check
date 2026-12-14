@@ -1,0 +1,5 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.ai.AgentRuntimeBindingTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:19.152Z" time="0.08">
+  <testcase name="enablingAiIsRejectedUntilRuntimeBindsInvalidator" classname="com.coursekeeper.ai.AgentRuntimeBindingTest" time="0.058" />
+  <testcase name="configChangeRotatesSessionThroughInvalidator" classname="com.coursekeeper.ai.AgentRuntimeBindingTest" time="0.018" />
+</testsuite>

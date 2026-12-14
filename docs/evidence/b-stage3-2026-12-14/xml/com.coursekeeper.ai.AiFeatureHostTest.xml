@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.ai.AiFeatureHostTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:19.296Z" time="0.039">
+  <testcase name="close wipes private drafts and releases viewmodel collectors" classname="com.coursekeeper.ai.AiFeatureHostTest" time="0.011" />
+  <testcase name="close revokes pending preview tokens without resetting the gate" classname="com.coursekeeper.ai.AiFeatureHostTest" time="0.007" />
+  <testcase name="construction does not create runtime and starts disabled" classname="com.coursekeeper.ai.AiFeatureHostTest" time="0.0" />
+  <testcase name="close preserves a shared gate for a rebuilt runtime" classname="com.coursekeeper.ai.AiFeatureHostTest" time="0.004" />
+  <testcase name="close keeps a committed receipt and its stored task" classname="com.coursekeeper.ai.AiFeatureHostTest" time="0.006" />
+  <testcase name="opening more than once reuses the same runtime" classname="com.coursekeeper.ai.AiFeatureHostTest" time="0.001" />
+  <testcase name="quick disable updates shell revokes preview and rejects further messages" classname="com.coursekeeper.ai.AiFeatureHostTest" time="0.003" />
+  <testcase name="close survives a throwing invalidation" classname="com.coursekeeper.ai.AiFeatureHostTest" time="0.005" />
+  <testcase name="quick disable before opening AI never invokes factory" classname="com.coursekeeper.ai.AiFeatureHostTest" time="0.0" />
+</testsuite>

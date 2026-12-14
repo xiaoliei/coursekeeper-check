@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.ai.AgentRuntimeTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:19.234Z" time="0.057">
+  <testcase name="invalidCalendarArgumentsReturnToolErrorsWithoutPreview" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.023" />
+  <testcase name="writeToolOnlyIssuesPreviewAndRealWriteHappensAfterConfirm" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.004" />
+  <testcase name="createTaskRejectsUnknownParameterMissingFieldAndBadEnum" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.001" />
+  <testcase name="modelRequestBudgetStopsRunAtFive" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.003" />
+  <testcase name="updateTaskExplicitNullDueAtClearsIt" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.0" />
+  <testcase name="missingParameterIsReportedToModelAndNoPreviewIsIssued" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.001" />
+  <testcase name="cancelledRunDoesNotBlockNextSend" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.005" />
+  <testcase name="truncationSetsStatusHintAndKeepsLatestPrompt" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.001" />
+  <testcase name="cancelMarksCancelledAndKeepsNoBusyPhase" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.002" />
+  <testcase name="stalePreviewIsAbortedAfterConfigChange" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.001" />
+  <testcase name="courseClarificationResolvesWithDateAndReturnsToIdle" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.003" />
+  <testcase name="toolResultIsFedBackAndAnswerComesFromSecondRequest" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.001" />
+  <testcase name="updateTaskMissingDueAtIsRejectedNotTreatedAsNull" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.0" />
+  <testcase name="missingSemesterStopsAtQuestionAndNewSessionClearsIt" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.003" />
+  <testcase name="confirmIsNeverRegisteredAsTool" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.0" />
+  <testcase name="moreThanTwoToolCallsInOneRoundFails" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.001" />
+  <testcase name="startNewSessionClearsMessagesAndRotatesSessionId" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.001" />
+  <testcase name="realQueriesExposeOnlyWhitelistedToolFields" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.003" />
+  <testcase name="firstRequestCarriesEachPromptExactlyOnce" classname="com.coursekeeper.ai.AgentRuntimeTest" time="0.002" />
+</testsuite>

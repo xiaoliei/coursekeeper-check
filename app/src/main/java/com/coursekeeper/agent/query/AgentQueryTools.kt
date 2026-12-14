@@ -99,6 +99,20 @@ class AgentQueryTools(
             .filter { weekFilter == null || it.schedules.isNotEmpty() }
             .sortedBy { it.title }
 
+        if (keyword != null) {
+            val duplicates = courses.groupBy { it.title }.values.filter { it.size > 1 }.flatten()
+            if (duplicates.isNotEmpty()) {
+                val labels = duplicates.take(MAX_VISIBLE).joinToString("、") {
+                    it.title + "（" + (it.teacher ?: "教师未填") + "）"
+                }
+                return QueryResult(ambiguity = QueryAmbiguity(
+                    QueryAmbiguity.DUPLICATE_COURSE,
+                    "共 ${duplicates.size} 门同名课程，$labels。请补充上课日期或教学周以缩小范围。",
+                    duplicates.map { it.courseId }, duplicates.map { it.title },
+                ))
+            }
+        }
+
         return QueryResult(
             data = CoursesData(
                 semesterConfigured = semesterConfigured,
@@ -154,10 +168,16 @@ class AgentQueryTools(
                 val dupTasks = duplicates.values.flatten().sortedWith(
                     compareBy<TaskRecord>({ it.dueAt == null }, { it.dueAt }),
                 )
+                val labels = dupTasks.take(MAX_VISIBLE).joinToString("、") {
+                    val name = courseTitles[it.courseId] ?: it.sourceCourseName ?: "未关联课程"
+                    val due = it.dueAt?.format(WireTime) ?: "截止待定"
+                    "${it.title}（$name，$due）"
+                }
+                val hint = if (dupTasks.size > MAX_VISIBLE) "仅列前 $MAX_VISIBLE 条。" else ""
                 return QueryResult(
                     ambiguity = QueryAmbiguity(
                         QueryAmbiguity.DUPLICATE_TITLE,
-                        "有 ${dupTasks.size} 条同标题任务，请确认是哪一条",
+                        "共 ${dupTasks.size} 条同标题任务，$labels。请补充课程名或截止日期。$hint",
                         candidateIds = dupTasks.map { it.id },
                         candidateTitles = dupTasks.map { it.title },
                     ),
@@ -207,6 +227,7 @@ class AgentQueryTools(
     )
 
     companion object {
+        private const val MAX_VISIBLE = 10
         private val WireTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
     }
 }

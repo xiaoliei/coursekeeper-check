@@ -1,0 +1,4 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.agent.AiWriteToolsSingletonTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:13.525Z" time="4.158">
+  <testcase name="application-scoped tools keep pending tokens across host rebuild" classname="com.coursekeeper.agent.AiWriteToolsSingletonTest" time="3.905" />
+</testsuite>

@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.ai.TaskWriteConfirmationRoomTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:19.917Z" time="0.106">
+  <testcase name="clearing due time highlights null and warns before cancelling reminders" classname="com.coursekeeper.ai.TaskWriteConfirmationRoomTest" time="0.023" />
+  <testcase name="expired preview fails without inserting a task" classname="com.coursekeeper.ai.TaskWriteConfirmationRoomTest" time="0.026" />
+  <testcase name="confirmed create is stored as AGENT and receipt remains after invalidation" classname="com.coursekeeper.ai.TaskWriteConfirmationRoomTest" time="0.03" />
+  <testcase name="external update causes version conflict without overwriting" classname="com.coursekeeper.ai.TaskWriteConfirmationRoomTest" time="0.024" />
+</testsuite>

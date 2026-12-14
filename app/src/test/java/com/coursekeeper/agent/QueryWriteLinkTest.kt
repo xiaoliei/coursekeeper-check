@@ -30,6 +30,19 @@ import java.time.LocalDateTime
  */
 class QueryWriteLinkTest : DataTestBase() {
 
+    @Test
+    fun deletedBetweenQueryAndPreviewIsRejected() = runTest {
+        repository.createTask(draft("已删除的报告"))
+        val task = queryOneTask()
+        repository.deleteTask(task.id, task.version)
+        val tools = writeTools()
+        val complete = tools.previewComplete(task.id, true, task.version) as TaskWritePreviewResult.Rejected
+        val update = tools.previewUpdate(task.id, task.version, draft("新标题")) as TaskWritePreviewResult.Rejected
+        assertEquals(TaskWriteError.NOT_FOUND, complete.failure.error)
+        assertEquals(TaskWriteError.NOT_FOUND, update.failure.error)
+        assertTrue(repository.snapshot().tasks.isEmpty())
+    }
+
     /** B 的查询工具：直接读同一份仓储快照。 */
     private fun queryTools() = AgentQueryTools(
         snapshots = SnapshotSource { repository.snapshot() },

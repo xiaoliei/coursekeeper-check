@@ -1,0 +1,4 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.ai.ClarificationRoomTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:19.855Z" time="0.043">
+  <testcase name="duplicateThenDateThenConfirmChangesOnlyChosenTask" classname="com.coursekeeper.ai.ClarificationRoomTest" time="0.041" />
+</testsuite>

@@ -54,6 +54,28 @@ class AgentQueryToolsTest {
         tasks = tasks,
     )
 
+    @Test
+    fun sameCourseNameNeedsDateButUnfilteredListKeepsBoth() = runBlocking {
+        val port = tools(snapshot(courses = listOf(dataCourse, otherDay.copy(title = dataCourse.title))))
+        assertEquals(2, port.queryCourses(QueryCoursesParams()).data!!.courses.size)
+        val question = port.queryCourses(QueryCoursesParams(keyword = "数据")).ambiguity!!
+        assertEquals(QueryAmbiguity.DUPLICATE_COURSE, question.code)
+        assertEquals(setOf("c1", "c3"), question.candidateIds.toSet())
+        val result = port.queryCourses(QueryCoursesParams(keyword = "数据", date = now))
+        assertEquals("c1", result.data!!.courses.single().courseId)
+    }
+
+    @Test
+    fun visibleCandidatesAreBoundedButLaterDatesRemainSelectable() = runBlocking {
+        val rows = (1..11).map { TaskRecord("id-$it", "报告", TaskType.HOMEWORK, now.plusDays(it.toLong()).atTime(12, 0)) }
+        val port = tools(snapshot().copy(tasks = rows))
+        val question = port.queryTasks(QueryTasksParams(keyword = "报告")).ambiguity!!
+        assertFalse(question.message.contains("2026-11-21"))
+        assertTrue(question.message.contains("前 10 条"))
+        assertTrue("id-11" in question.candidateIds)
+        assertEquals("id-11", port.queryTasks(QueryTasksParams(keyword = "报告", dueFrom = now.plusDays(11))).data!!.tasks.single().id)
+    }
+
     private fun tools(snapshot: DataSnapshot = snapshot()) =
         AgentQueryTools({ snapshot }, { now })
 

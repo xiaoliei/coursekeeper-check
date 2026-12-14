@@ -47,6 +47,7 @@ data class QueryAmbiguity(
         const val NO_SEMESTER = "NO_SEMESTER"
         const val DATE_OUTSIDE_TERM = "DATE_OUTSIDE_TERM"
         const val WEEK_OUT_OF_RANGE = "WEEK_OUT_OF_RANGE"
+        const val DUPLICATE_COURSE = "DUPLICATE_COURSE"
         const val DUPLICATE_TITLE = "DUPLICATE_TITLE"
     }
 }

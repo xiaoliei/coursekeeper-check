@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.course.WeekTextTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:07:33.602Z" time="0.002">
+  <testcase name="位图与文本往返一致" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+  <testcase name="非连续周 9,11-13 解析为位图 7424" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+  <testcase name="兼容导出里的 周 后缀与全角符号" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+  <testcase name="相邻分段会合并成一段 4-7 加 8-16" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+  <testcase name="第 0 周被忽略并记警告" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+  <testcase name="全部非法时返回空位图而不是抛异常" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+  <testcase name="连续区间 1-16 解析为低 16 位全 1" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+  <testcase name="单双周是位图子集" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+  <testcase name="混合单双周按段生效 不会整串误判" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+  <testcase name="兼容方括号包住的周次写法" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+  <testcase name="超出本学期周数只丢弃该段并记警告" classname="com.coursekeeper.course.WeekTextTest" time="0.001" />
+  <testcase name="非法段不影响整条 其他段仍然生效" classname="com.coursekeeper.course.WeekTextTest" time="0.0" />
+</testsuite>

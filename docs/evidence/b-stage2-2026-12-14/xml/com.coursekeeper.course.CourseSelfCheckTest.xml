@@ -1,0 +1,4 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.course.CourseSelfCheckTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:07:33.424Z" time="0.008">
+  <testcase name="打印自查报告并校验" classname="com.coursekeeper.course.CourseSelfCheckTest" time="0.008" />
+</testsuite>

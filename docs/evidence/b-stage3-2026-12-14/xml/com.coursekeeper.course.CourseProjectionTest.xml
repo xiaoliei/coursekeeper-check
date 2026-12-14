@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.course.CourseProjectionTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:20.029Z" time="0.006">
+  <testcase name="同步来源的课程与手动课程显示一致" classname="com.coursekeeper.course.CourseProjectionTest" time="0.003" />
+  <testcase name="跨节次条目按条计 按节累加" classname="com.coursekeeper.course.CourseProjectionTest" time="0.002" />
+  <testcase name="已配学期但今天不在教学周内是 NOT_IN_TERM" classname="com.coursekeeper.course.CourseProjectionTest" time="0.0" />
+  <testcase name="下一节课取当前时刻之后最近的一条" classname="com.coursekeeper.course.CourseProjectionTest" time="0.0" />
+  <testcase name="课表按天分组 空周返回空表" classname="com.coursekeeper.course.CourseProjectionTest" time="0.0" />
+  <testcase name="同名不同编号算两门" classname="com.coursekeeper.course.CourseProjectionTest" time="0.0" />
+  <testcase name="四个课程数字统计契约符合固定期望" classname="com.coursekeeper.course.CourseProjectionTest" time="0.001" />
+  <testcase name="未设学期是 NO_SEMESTER 不是 0" classname="com.coursekeeper.course.CourseProjectionTest" time="0.0" />
+  <testcase name="同课程多条排课按条目计 按门去重" classname="com.coursekeeper.course.CourseProjectionTest" time="0.0" />
+  <testcase name="冲突按周返回 同课程重复条目已去重" classname="com.coursekeeper.course.CourseProjectionTest" time="0.0" />
+  <testcase name="非连续周 第10周没有课 第11周有课" classname="com.coursekeeper.course.CourseProjectionTest" time="0.0" />
+</testsuite>

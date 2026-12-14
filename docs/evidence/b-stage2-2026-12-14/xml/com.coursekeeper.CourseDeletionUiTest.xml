@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="5" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-14T12:07:11">
+  <testsuite name="com.coursekeeper.CourseDeletionUiTest" tests="5" failures="0" errors="0" skipped="0" time="11.056" timestamp="2026-12-14T12:07:11">
+    <testcase name="syncedCourseAllowsEditingOnly" classname="com.coursekeeper.CourseDeletionUiTest" time="3.823" />
+    <testcase name="manualCourseRequiresExplicitConfirmationAndSupportsCancel" classname="com.coursekeeper.CourseDeletionUiTest" time="2.328" />
+    <testcase name="agentSourceDoesNotExposeManualDeletion" classname="com.coursekeeper.CourseDeletionUiTest" time="1.370" />
+    <testcase name="updatedVersionRequiresFreshConfirmation" classname="com.coursekeeper.CourseDeletionUiTest" time="1.864" />
+    <testcase name="refreshedSourceClearsPendingConfirmation" classname="com.coursekeeper.CourseDeletionUiTest" time="1.671" />
+  </testsuite>
+</testsuites>

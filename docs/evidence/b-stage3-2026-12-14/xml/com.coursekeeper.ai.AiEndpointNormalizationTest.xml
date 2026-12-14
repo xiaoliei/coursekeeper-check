@@ -1,0 +1,6 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.coursekeeper.ai.AiEndpointNormalizationTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-14T12:35:19.292Z" time="0.0">
+  <testcase name="https endpoint is normalized without duplicating completion path" classname="com.coursekeeper.ai.AiEndpointNormalizationTest" time="0.0" />
+  <testcase name="unsafe or malformed endpoints are rejected" classname="com.coursekeeper.ai.AiEndpointNormalizationTest" time="0.0" />
+  <testcase name="mask never exposes short keys and exposes only last four of long keys" classname="com.coursekeeper.ai.AiEndpointNormalizationTest" time="0.0" />
+</testsuite>
