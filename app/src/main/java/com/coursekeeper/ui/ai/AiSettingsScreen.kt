@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -35,6 +36,7 @@ fun AiSettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val focusManager = LocalFocusManager.current
     var showKey by remember(viewModel) { mutableStateOf(false) }
     val endpoint = remember(state.draft.baseUrl) { normalizeAiBaseUrl(state.draft.baseUrl) }
     // 计数变化驱动输入框刷新；明文不进入可恢复状态，也不另存 Compose 草稿。
@@ -77,11 +79,14 @@ fun AiSettingsScreen(
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         isError = state.draft.baseUrl.isNotBlank() && endpoint.isFailure)
-                    endpoint.getOrNull()?.let {
-                        Text("目标域名：${it.targetHost}", color = KeeperBlue, fontSize = 12.sp)
-                        Text("请求端点：${it.normalizedEndpoint}", color = KeeperMuted, fontSize = 12.sp)
-                    } ?: Text(endpoint.exceptionOrNull()?.message ?: "请输入有效的 HTTPS 地址",
-                        color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    val parsedEndpoint = endpoint.getOrNull()
+                    if (parsedEndpoint != null) {
+                        Text("目标域名：${parsedEndpoint.targetHost}", color = KeeperBlue, fontSize = 12.sp)
+                        Text("请求端点：${parsedEndpoint.normalizedEndpoint}", color = KeeperMuted, fontSize = 12.sp)
+                    } else if (state.draft.baseUrl.isNotBlank()) {
+                        Text(endpoint.exceptionOrNull()?.message ?: "请输入有效的 HTTPS 地址",
+                            color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
                     OutlinedTextField(value = state.draft.modelName, onValueChange = viewModel::setModelName,
                         label = { Text("model（模型名称）") }, placeholder = { Text("deepseek-flash") },
                         singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -94,7 +99,7 @@ fun AiSettingsScreen(
                             Text(mode.label, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
                         }
                     }
-                    Button(onClick = { viewModel.saveConfig() }, enabled = !state.saving) { Text("保存配置") }
+                    Button(onClick = { focusManager.clearFocus(); viewModel.saveConfig() }, enabled = !state.saving) { Text("保存配置") }
                     Text("仅保存配置，不自动发起网络测试", color = KeeperMuted, fontSize = 12.sp)
                 }
             }
@@ -116,8 +121,8 @@ fun AiSettingsScreen(
                         visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = { TextButton(onClick = { showKey = !showKey }) { Text(if (showKey) "隐藏" else "显示") } })
                     state.keyDraftNotice?.let { Text(it, color = KeeperMuted, fontSize = 12.sp) }
-                    Button(onClick = { showKey = false; viewModel.saveKey() }, enabled = !state.saving && state.hasKeyDraft) { Text("保存 / 替换密钥") }
-                    OutlinedButton(onClick = { showKey = false; viewModel.clearKey() }, enabled = !state.saving) { Text("清除本机密钥") }
+                    Button(onClick = { showKey = false; focusManager.clearFocus(); viewModel.saveKey() }, enabled = !state.saving && state.hasKeyDraft) { Text("保存 / 替换密钥") }
+                    OutlinedButton(onClick = { showKey = false; focusManager.clearFocus(); viewModel.clearKey() }, enabled = !state.saving) { Text("清除本机密钥") }
                     Text("清除本机密钥不等于撤销服务商密钥。", color = KeeperMuted, fontSize = 12.sp)
                 }
             }

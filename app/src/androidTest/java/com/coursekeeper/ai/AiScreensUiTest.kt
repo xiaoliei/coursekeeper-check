@@ -59,6 +59,7 @@ class AiScreensUiTest {
         compose.onNodeWithText("数据接收方与费用告知").assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, probes.connections + probes.tools) }
 
+        scrollTo("开始连接测试")
         compose.onNodeWithText("开始连接测试").performClick()
         compose.onNodeWithText("同意并继续测试").performClick()
         scrollTo("演示连接通过")
