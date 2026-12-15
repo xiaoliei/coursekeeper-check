@@ -1,6 +1,6 @@
 # C 侧 R08 / R12 真机验收记录（2026-12-15）
 
-- **执行**：成员 C　|　**复核**：R08 待 A、R12 待 D
+- **执行**：成员 C　|　**复核**：R08 待 A、R12 D 已复核通过（2026-12-15）
 - **代码基线**：`main 1536a2a` + 本轮 C 侧改动（`AgentRuntime` 可重试标记修复、R08/R12 仪器测试、A 侧 UI 测试滚动定位修复）
 - **设备**：REDMI K80（型号 24117RK2CC，Android 17 / API 37，逻辑分辨率 1080×2400）
 - **构建**：debug APK 与 debug androidTest APK
@@ -56,4 +56,14 @@
 
 - 本轮 R08/R12 的模型服务是设备内 Mock HTTPS，但走的是真实 `ModelAdapter`、真实 `AgentRuntime`、真实 `AiCredentialStore` 绑定、真实 `GatedTaskWriteConfirmationPort`、真实 Room 写入和真实 Compose UI；对真实第三方模型服务的连通、错误映射与协议实测见 `docs/evidence/f-model-probe-2026-12-11/verification.md`（F）。
 - **R02 / R06 / R11 的复核**由 C 负责，但主责成员（F / E / B）的 A05 真机证据尚未提交，本轮未勾选，待证据到位后再复核。
-- R08 复核人 A、R12 复核人 D 的复核结论待补。
+- R08 复核人 A 的复核结论待补；R12 复核人 D 已于 2026-12-15 复核通过。
+
+## 七、D 复核记录（2026-12-15）
+
+- **复核人**：成员 D
+- **复核方式**：对照本文档、`core-tests.txt` / `ui-tests.txt` / `device-all.txt` 原始输出，以及 `R08R12CoreDeviceTest`、`R08R12UiDeviceTest` 源码逐项核对。
+- **结论**：**通过，无 P0/P1**。R12 七项（收费提示、`usage` 与缺失标注、超时、额度不足、限流、5 次请求上限、4 轮工具调用上限）均有测试断言支撑；原始输出 9 + 2 项 OK，全量 59 项 OK（11 个测试类计数合计 59，与自述一致）。
+- **非阻塞备注**：
+  1. 任务计划书 R12 原句的「基础功能正常」未在 A01 §6.1 的 R12 口径单列，按 R02（F 主责，待真机）的「仅影响对话，基础页可交互」验收，不在 R12 重复补证。
+  2. 超时/额度不足/限流/上限的证据为设备内 Mock HTTPS（走真实 `ModelAdapter`/`AgentRuntime`/Room/Compose）；真实服务商连通与错误映射以 `docs/evidence/f-model-probe-2026-12-11/verification.md` 为准。
+  3. `docs/C-A02-调度与解码规范-v0.1.md` §一/§九原写「`CLARIFYING` 未使用」，已在本提交同步更正为 B `1536a2a` 后的现状。
