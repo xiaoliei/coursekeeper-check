@@ -1,6 +1,6 @@
 # C 侧 R08 / R12 真机验收记录（2026-12-15）
 
-- **执行**：成员 C　|　**复核**：R08 待 A、R12 D 已复核通过（2026-12-15）
+- **执行**：成员 C　|　**复核**：R08 A 已复核通过（2026-12-15）、R12 D 已复核通过（2026-12-15）
 - **代码基线**：`main 1536a2a` + 本轮 C 侧改动（`AgentRuntime` 可重试标记修复、R08/R12 仪器测试、A 侧 UI 测试滚动定位修复）
 - **设备**：REDMI K80（型号 24117RK2CC，Android 17 / API 37，逻辑分辨率 1080×2400）
 - **构建**：debug APK 与 debug androidTest APK
@@ -56,7 +56,7 @@
 
 - 本轮 R08/R12 的模型服务是设备内 Mock HTTPS，但走的是真实 `ModelAdapter`、真实 `AgentRuntime`、真实 `AiCredentialStore` 绑定、真实 `GatedTaskWriteConfirmationPort`、真实 Room 写入和真实 Compose UI；对真实第三方模型服务的连通、错误映射与协议实测见 `docs/evidence/f-model-probe-2026-12-11/verification.md`（F）。
 - **R02 / R06 / R11 的复核**由 C 负责，但主责成员（F / E / B）的 A05 真机证据尚未提交，本轮未勾选，待证据到位后再复核。
-- R08 复核人 A 的复核结论待补；R12 复核人 D 已于 2026-12-15 复核通过。
+- R08 复核人 A 与 R12 复核人 D 均已于 2026-12-15 复核通过。
 
 ## 七、D 复核记录（2026-12-15）
 
@@ -67,3 +67,13 @@
   1. 任务计划书 R12 原句的「基础功能正常」未在 A01 §6.1 的 R12 口径单列，按 R02（F 主责，待真机）的「仅影响对话，基础页可交互」验收，不在 R12 重复补证。
   2. 超时/额度不足/限流/上限的证据为设备内 Mock HTTPS（走真实 `ModelAdapter`/`AgentRuntime`/Room/Compose）；真实服务商连通与错误映射以 `docs/evidence/f-model-probe-2026-12-11/verification.md` 为准。
   3. `docs/C-A02-调度与解码规范-v0.1.md` §一/§九原写「`CLARIFYING` 未使用」，已在本提交同步更正为 B `1536a2a` 后的现状。
+
+## 八、A 复核记录与口径确认（2026-12-15）
+
+- **复核人**：成员 A（刘毅）
+- **R08 复核方式**：对照本文档、`R08R12CoreDeviceTest.kt`、`R08R12UiDeviceTest.kt` 源码及 `core-tests.txt`（9/9 OK）、`ui-tests.txt`（2/2 OK）、`device-all.txt`（59/59 OK）逐项核对。
+- **R08 结论**：**通过，无 P0/P1**。等待模型时关闭 AI 取消请求且 0 写入、等待确认时关闭 AI 置 `Aborted` 且 `gate.confirm` 返回 `AbortedBeforeCommit`（0 写入）、提交中持 `commitMutex` 等待落库完成后再关闭并保留 version 2 结果三项，均已通过生产 `AiCredentialStore`、`bindRuntimeInvalidator`、`GatedTaskWriteConfirmationPort`、真实 `TaskWriteTools` 与 Room 实测闭环，配合 D 的 R04-09 真实 UI 点击记录覆盖完整。
+- **R12 D 复核备注确认**：
+  1. 同意「基础功能正常」按 A01 §6.1 归入 **R02（F 主责）** 收口，R12 无需重复补证；
+  2. 接受 R12 超时/额度不足/限流/上限采用设备内 Mock HTTPS（走真实 `ModelAdapter`/`AgentRuntime`/Room/Compose）的证据边界，与 F `docs/evidence/f-model-probe-2026-12-11/verification.md` 真实服务商实测互补闭环；
+  3. `docs/C-A02-调度与解码规范-v0.1.md` `CLARIFYING` 同步更正知悉。
