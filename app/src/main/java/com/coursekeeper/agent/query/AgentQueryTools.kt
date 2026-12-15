@@ -168,16 +168,16 @@ class AgentQueryTools(
                 val dupTasks = duplicates.values.flatten().sortedWith(
                     compareBy<TaskRecord>({ it.dueAt == null }, { it.dueAt }),
                 )
-                val labels = dupTasks.take(MAX_VISIBLE).joinToString("、") {
-                    val name = courseTitles[it.courseId] ?: it.sourceCourseName ?: "未关联课程"
-                    val due = it.dueAt?.format(WireTime) ?: "截止待定"
-                    "${it.title}（$name，$due）"
-                }
-                val hint = if (dupTasks.size > MAX_VISIBLE) "仅列前 $MAX_VISIBLE 条。" else ""
+                val labels = dupTasks.take(MAX_VISIBLE).mapIndexed { index, task ->
+                    val name = courseTitles[task.courseId] ?: task.sourceCourseName ?: "未关联课程"
+                    val due = task.dueAt?.format(DisplayTime) ?: "待定"
+                    "${index + 1}. ${task.title}｜截止 $due｜$name"
+                }.joinToString("\n")
+                val hint = if (dupTasks.size > MAX_VISIBLE) "\n仅列前 $MAX_VISIBLE 条。" else ""
                 return QueryResult(
                     ambiguity = QueryAmbiguity(
                         QueryAmbiguity.DUPLICATE_TITLE,
-                        "共 ${dupTasks.size} 条同标题任务，$labels。请补充课程名或截止日期。$hint",
+                        "共 ${dupTasks.size} 条同标题任务，请补充课程名或截止日期后重试：\n$labels$hint",
                         candidateIds = dupTasks.map { it.id },
                         candidateTitles = dupTasks.map { it.title },
                     ),
@@ -229,5 +229,6 @@ class AgentQueryTools(
     companion object {
         private const val MAX_VISIBLE = 10
         private val WireTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
+        private val DisplayTime: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
     }
 }

@@ -77,6 +77,22 @@ class AgentRuntimeTest {
         assertFalse("confirm 绝不能注册给模型", names.any { it.contains("confirm") })
     }
 
+    @Test
+    fun systemPromptRequiresPlainTextAndReadableCandidates() = runTest {
+        val h = Harness(answer("好的。"))
+        h.syncGate()
+        h.runtime.send("你好")
+
+        val prompt = h.requests.single().messages.first()
+        assertEquals("system", prompt.role)
+        assertTrue(prompt.content.contains("Markdown"))
+        assertTrue(prompt.content.contains("表格"))
+        assertTrue(prompt.content.contains("纯文本"))
+        assertTrue(prompt.content.contains("确认"))
+        assertTrue(prompt.content.contains("编号列表"))
+        assertTrue(prompt.content.contains("标题｜截止｜课程"))
+    }
+
     // ---------- 调度 ----------
 
     private class FakeQuery : AgentQueryPort {
@@ -534,6 +550,10 @@ class ClarificationRoomTest : com.coursekeeper.data.DataTestBase() {
             assertEquals(AgentRunPhase.CLARIFYING, runtime.state.value.phase)
             assertNull(runtime.state.value.pendingConfirmation)
             assertEquals(before, repository.snapshot().tasks.associateBy { it.id })
+            val question = runtime.state.value.messages.last().content
+            assertTrue(question.contains("1. 报告｜截止 2026-12-16 12:00｜未关联课程"))
+            assertTrue(question.contains("2. 报告｜截止 2026-12-17 18:00｜未关联课程"))
+            assertFalse("候选列表不得把内部任务 id 展示给用户", question.contains(first.id) || question.contains(other.id))
         }
         runtime.send("只完成12月16日的报告")
         assertEquals(AgentRunPhase.AWAITING_CONFIRMATION, runtime.state.value.phase)
