@@ -43,6 +43,20 @@ class QueryWriteLinkTest : DataTestBase() {
         assertTrue(repository.snapshot().tasks.isEmpty())
     }
 
+    @Test
+    fun r03HistorySecondsAreVisibleBeforeMinuteReplacement() = runTest {
+        val due = LocalDateTime.of(2026, 12, 20, 18, 30, 45)
+        val task = repository.createTask(draft("历史任务").copy(dueAt = due))
+        val row = queryOneTask()
+        assertEquals("2026-12-20T18:30", row.dueAt)
+        val preview = ready(writeTools().previewUpdate(row.id, row.version,
+            draft(row.title).copy(dueAt = LocalDateTime.parse(row.dueAt))))
+        assertEquals(due, repository.getTask(task.id)!!.dueAt)
+        val change = preview.changes.single()
+        assertEquals("2026-12-20 18:30:45", change.before)
+        assertEquals("2026-12-20 18:30", change.after)
+    }
+
     /** B 的查询工具：直接读同一份仓储快照。 */
     private fun queryTools() = AgentQueryTools(
         snapshots = SnapshotSource { repository.snapshot() },

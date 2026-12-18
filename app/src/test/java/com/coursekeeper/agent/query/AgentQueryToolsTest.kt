@@ -76,6 +76,24 @@ class AgentQueryToolsTest {
         assertEquals("id-11", port.queryTasks(QueryTasksParams(keyword = "报告", dueFrom = now.plusDays(11))).data!!.tasks.single().id)
     }
 
+    @Test
+    fun r03SameSnapshotMatchesTimetableWeekAndConflict() = runBlocking {
+        val snap = snapshot().copy(schedules = schedules.map {
+            if (it.id == "sch2") it.copy(startPeriod = 2) else it
+        })
+        val port = tools(snap)
+        for (date in listOf(now, now.plusWeeks(1))) {
+            val week = requireNotNull(com.coursekeeper.course.CourseProjector.weekOf(snap, date))
+            val manual = com.coursekeeper.course.CourseProjector.timetable(snap, week, date)
+            val byDate = port.queryCourses(QueryCoursesParams(date = date)).data!!
+            val byWeek = port.queryCourses(QueryCoursesParams(week = week)).data!!
+            fun CoursesData.ids() = courses.flatMap { it.schedules }.map { it.scheduleId }.sorted()
+            assertEquals(manual.days[date.dayOfWeek.value].orEmpty().map { it.scheduleId }.sorted(), byDate.ids())
+            assertEquals(manual.days.values.flatten().map { it.scheduleId }.sorted(), byWeek.ids())
+            assertEquals(if (date == now) 1 else 0, com.coursekeeper.course.CourseProjector.conflicts(snap, week, date).size)
+        }
+    }
+
     private fun tools(snapshot: DataSnapshot = snapshot()) =
         AgentQueryTools({ snapshot }, { now })
 

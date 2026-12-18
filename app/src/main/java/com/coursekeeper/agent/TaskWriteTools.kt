@@ -10,7 +10,6 @@ import com.coursekeeper.task.label
 import java.security.MessageDigest
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 /**
@@ -312,7 +311,7 @@ class TaskWriteTools(
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
 
-    private fun dueLabel(dueAt: LocalDateTime?): String = dueAt?.format(DUE_FORMAT) ?: DUE_PENDING
+    private fun dueLabel(dueAt: LocalDateTime?): String = dueAt?.toString()?.replace('T', ' ') ?: DUE_PENDING
 
     private fun courseLabel(courseId: String?, courses: List<CourseRecord>): String =
         courseId?.let { id -> courses.firstOrNull { it.id == id }?.title ?: id } ?: COURSE_NONE
@@ -363,6 +362,5 @@ class TaskWriteTools(
         const val DUE_PENDING = "截止待定"
         const val COURSE_NONE = "未关联"
 
-        val DUE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
     }
 }

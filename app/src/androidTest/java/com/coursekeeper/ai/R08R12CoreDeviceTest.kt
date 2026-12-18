@@ -266,8 +266,45 @@ class R08R12CoreDeviceTest {
 
     // ---------- harness ----------
 
+    @Test
+    fun r11ConsentPayloadAndConfigIsolation() = runBlocking {
+        val h = newHarness(verifyConsent = true)
+        val task = h.repository.createTask(TaskDraft("虚构任务", TaskType.HOMEWORK, null, null))
+        h.server.enqueue(toolCallResponse("query_tasks", "{}"))
+        h.server.enqueue(messageResponse("查询完成"))
+        h.runtime.send("列出待办")
+        assertEquals(2, h.server.requestCount)
+        val initial = requireNotNull(h.server.takeRequest(3, TimeUnit.SECONDS))
+        assertFalse(initial.body.readUtf8().contains("虚构任务"))
+        val request = requireNotNull(h.server.takeRequest(3, TimeUnit.SECONDS))
+        assertNull(request.getHeader("Cookie"))
+        val body = request.body.readUtf8()
+        assertFalse(body.contains("synthetic-r08r12-key"))
+        val messages = JSONObject(body).getJSONArray("messages")
+        val tool = messages.getJSONObject(messages.length() - 1)
+        assertEquals("tool", tool.getString("role"))
+        val row = JSONObject(tool.getString("content")).getJSONArray("tasks").getJSONObject(0)
+        assertEquals(task.id, row.getString("id"))
+        assertEquals(setOf("id", "version", "title", "type", "completed"), row.keys().asSequence().toSet())
+
+        val old = h.runtime.state.value.sessionId
+        h.server.enqueue(messageResponse("迟到回复").setBodyDelay(1, TimeUnit.SECONDS))
+        val job = launch(Dispatchers.Default) { h.runtime.send("旧配置的问题") }
+        requireNotNull(h.server.takeRequest(4, TimeUnit.SECONDS))
+        h.store.saveConfig(AiConfigDraft(AiProtocol.OPENAI_COMPATIBLE_CHAT_COMPLETIONS,
+            "https://localhost:${h.server.port}/v1", "changed-model", ApiKeySaveMode.SESSION_ONLY)).getOrThrow()
+        withTimeout(5_000) { job.join() }
+        delay(1100)
+        assertFalse(old == h.runtime.state.value.sessionId)
+        assertTrue(h.runtime.state.value.messages.isEmpty())
+        assertNull(h.runtime.state.value.pendingConfirmation)
+        assertEquals(0, h.gatewayWrites())
+        Unit
+    }
+
     private suspend fun newHarness(
         readTimeoutMs: Long = 5_000,
+        verifyConsent: Boolean = false,
         wrapGateway: ((TaskWriteGateway) -> TaskWriteGateway)? = null,
     ): Harness {
         val heldCertificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
@@ -311,6 +348,12 @@ class R08R12CoreDeviceTest {
         )).getOrThrow()
         store.saveKey(SecretKeyInput("synthetic-r08r12-key"), ApiKeySaveMode.SESSION_ONLY, saved.revision).getOrThrow()
         val current = store.config.value
+        if (verifyConsent) {
+            val probes = com.coursekeeper.data.ai.RealAiProbePort(store, ModelAdapter(store.authProvider, client))
+            val rejected = probes.testConnection(current.revision) as AiProbeResult.Failed
+            assertEquals(AiProbeErrorCode.CONSENT_REQUIRED, rejected.code)
+            assertEquals(0, server.requestCount)
+        }
         store.recordConsent(current.normalizedEndpoint, current.revision).getOrThrow()
         store.recordProbeResult(AiProbeKind.CONNECTION, current.revision, true)
         store.recordProbeResult(AiProbeKind.TOOL_CALLING, current.revision, true)

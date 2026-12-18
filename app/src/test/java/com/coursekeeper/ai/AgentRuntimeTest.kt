@@ -106,7 +106,7 @@ class AgentRuntimeTest {
         )
     }
 
-    private class FakeGateway : TaskWriteGateway {
+    internal class FakeGateway : TaskWriteGateway {
         var writes = 0
         override suspend fun snapshot() = TaskWriteSnapshot(
             tasks = listOf(
@@ -255,6 +255,40 @@ class AgentRuntimeTest {
         assertEquals("a", rows.getJSONObject(0).getString("courseId"))
         assertEquals(AgentRunPhase.IDLE, h.runtime.state.value.phase)
         assertEquals(0, h.gateway.writes)
+    }
+
+    @Test
+    fun r11LateResponseCannotCrossConfigurationBoundary() = runTest {
+        val config = MutableStateFlow(verifiedSnapshot())
+        val gateway = FakeGateway()
+        val tools = TaskWriteTools(gateway)
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val runtime = AgentRuntime(
+            client = AgentCompletion { request ->
+                if (request.configRevision == 1L) {
+                    started.complete(Unit)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { release.await() }
+                    answer("旧响应")
+                } else {
+                    assertFalse(request.messages.any { it.content.contains("旧问题") })
+                    answer("新响应")
+                }
+            },
+            config = config, query = FakeQuery(), writeTools = tools, gate = GatedTaskWriteConfirmationPort(tools),
+        )
+        val old = launch { runtime.send("旧问题") }
+        started.await()
+        val session = runtime.state.value.sessionId
+        config.value = verifiedSnapshot(2)
+        runtime.onConfigOrEnabledChanged(2, true)
+        assertNotEquals(session, runtime.state.value.sessionId)
+        runtime.send("新问题")
+        release.complete(Unit)
+        old.join()
+        assertEquals(listOf("新问题", "新响应"), runtime.state.value.messages.map { it.content })
+        assertNull(runtime.state.value.pendingConfirmation)
+        assertEquals(0, gateway.writes)
     }
 
     private fun answer(text: String) = ModelAdapter.CompletionResult.Success(

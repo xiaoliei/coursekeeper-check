@@ -1,6 +1,7 @@
 package com.coursekeeper.data.ai
 
 import com.coursekeeper.ai.*
+import com.coursekeeper.data.model.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -104,6 +105,70 @@ class ModelAdapterAndProbeTest {
     private fun ok(body: String) = MockResponse().setResponseCode(200).setBody(body)
     private fun status(code: Int, body: String = "{}") = MockResponse().setResponseCode(code).setBody(body)
     private fun takeBody() = (server.takeRequest(5, TimeUnit.SECONDS) ?: error("no request arrived")).body.readUtf8()
+
+    @Test fun r11InspectActualTlsToolRequests() = runTest {
+        startServer()
+        val credentials = store()
+        val consent = prepare(credentials)
+        val network = adapter(credentials)
+        val probes = RealAiProbePort(credentials, network)
+        server.enqueue(ok(chatBody()))
+        server.enqueue(ok(chatBody(null, "get_weather")))
+        assertTrue(probes.testConnection(consent.revision) is AiProbeResult.Passed)
+        assertTrue(probes.testToolCalling(consent.revision) is AiProbeResult.Passed)
+        val day = java.time.LocalDate.of(2026, 9, 7)
+        val snapshot = DataSnapshot(
+            semesters = listOf(SemesterRecord("term", "学期", day, 16)),
+            courses = listOf(CourseRecord("c", "虚构课", "term", "示例教师", externalId = "private-school-id")),
+            schedules = listOf(ScheduleRecord("s", "c", 1, 1, 2, 7L, location = "示例教室")),
+            tasks = listOf(TaskRecord("t", "虚构作业", TaskType.HOMEWORK, day.atTime(10, 30), courseId = "c",
+                schoolSubmission = "<html>private-account</html>", sourceCourseId = "private-school-id")),
+        )
+        val gateway = AgentRuntimeTest.FakeGateway()
+        val writes = com.coursekeeper.agent.TaskWriteTools(gateway)
+        val runtime = AgentRuntime(
+            client = AgentCompletion { r -> network.chatCompletion(r.endpoint, r.configRevision, r.model,
+                r.messages, r.tools, maxTokens = r.maxTokens) },
+            config = credentials.config, query = com.coursekeeper.agent.query.AgentQueryTools({ snapshot }, { day }),
+            writeTools = writes, gate = GatedTaskWriteConfirmationPort(writes),
+        )
+        runtime.bindInvalidator(credentials)
+        credentials.setEnabled(true).getOrThrow()
+        for (tool in listOf("query_courses", "query_tasks")) {
+            val response = org.json.JSONObject(chatBody(null, tool))
+            val call = response.getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+                .getJSONArray("tool_calls").getJSONObject(0)
+            call.put("id", tool)
+            call.getJSONObject("function").put("arguments", "{}")
+            server.enqueue(ok(response.toString()))
+        }
+        server.enqueue(ok(chatBody()))
+        runtime.send("查询课程和任务")
+        assertEquals(5, server.requestCount)
+        val bodies = List(5) {
+            val request = requireNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+            assertNull(request.getHeader("Cookie"))
+            val body = request.body.readUtf8()
+            for (blocked in listOf(TEST_KEY, "private-school-id", "private-account", "<html>", "schoolSubmission", "externalId"))
+                assertFalse(body.contains(blocked))
+            body
+        }
+        assertTrue(bodies.take(3).none { "虚构课" in it || "虚构作业" in it })
+        assertFalse("虚构作业" in bodies[3])
+        val messages = org.json.JSONObject(bodies.last()).getJSONArray("messages")
+        val payloads = (0 until messages.length()).map { messages.getJSONObject(it) }
+            .filter { it.getString("role") == "tool" }.map { org.json.JSONObject(it.getString("content")) }
+        assertEquals(2, payloads.size)
+        fun org.json.JSONObject.fields(vararg expected: String) =
+            assertEquals(expected.toSet(), keys().asSequence().toSet())
+        payloads.first().fields("semesterConfigured", "semesterStartDate", "currentWeek", "courses")
+        val course = payloads.first().getJSONArray("courses").getJSONObject(0)
+        course.fields("courseId", "title", "teacher", "schedules")
+        course.getJSONArray("schedules").getJSONObject(0).fields("scheduleId", "dayOfWeek", "startPeriod", "endPeriod", "weeksMask", "weeksText", "location")
+        payloads.last().fields("tasks")
+        payloads.last().getJSONArray("tasks").getJSONObject(0).fields("id", "version", "title", "type", "dueAt", "courseId", "courseName", "completed")
+        assertEquals(0, gateway.writes)
+    }
 
     // ---- ModelAdapter ----
 
