@@ -1,6 +1,6 @@
 # 课程管家 · B 成员工作交接
 
-更新于 2026-12-18。仓库 [coursekeeper-check](https://github.com/xiaoliei/coursekeeper-check)，分支 `main`。本轮基线 `f2d14c4`，阶段四改动随本文件同批提交。用 `git log -1 --oneline -- docs/B-Codex工作交接.md` 查询交接版本。
+更新于 2026-12-18。仓库 [coursekeeper-check](https://github.com/xiaoliei/coursekeeper-check)，分支 `main`。本轮基线 `f2d14c4`，阶段四改动随本文件同批提交。用 `git log -1 --oneline -- docs/B-工作交接.md` 查询交接版本。
 
 ## 当前状态
 
