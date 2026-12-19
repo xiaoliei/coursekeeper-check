@@ -1,19 +1,25 @@
 # 课程管家 · B 成员工作交接
 
-更新于 2026-12-18。仓库 [coursekeeper-check](https://github.com/xiaoliei/coursekeeper-check)，分支 `main`。本轮基线 `f2d14c4`，阶段四改动随本文件同批提交。用 `git log -1 --oneline -- docs/B-工作交接.md` 查询交接版本。
+更新于 2026-12-19。仓库 [coursekeeper-check](https://github.com/xiaoliei/coursekeeper-check)，分支 `main`。阶段四本地回归基线为 `f2d14c4` 加当时的本地改动，R11 真机自测使用 `019a593` 的共享代码。用 `git log -1 --oneline -- docs/B-工作交接.md` 查询交接版本。
 
 ## 当前状态
 
-**阶段四本地验证通过，阶段五已归档阶段报告与测试证据。R11 物理机复跑、队友复核及最终签收仍待完成。**
+**R11 真机自测 6/6 通过，B 已归档原始报告，待 C 复核。** R03 已通过。B 还需在 F 提交 R07 性能数据后复核，项目最终签收由 A 负责。
 
 | 项目 | 已完成 | 下一步 |
 |---|---|---|
 | BLK-6、R01 | 仅手工课可删除。A 的真机套件含 5 项删除保护测试，B 已核对手动四页和清 Key 后的数据留存。 | 通知与同步的复测范围见 [A 的记录](evidence/a-r01-2026-12-14/verification.md)。 |
 | R03 | D 真机任务对照通过。B 补测日期、周次、冲突及历史秒值，修复确认预览看不出秒数变化的问题。 | D 已复核 `18:30:45 → 18:30` 的预览通过（2026-12-18），A 确认验收范围。 |
-| R11 | 未授权零请求、虚构探测、请求字段、配置隔离与迟到响应通过本地 TLS 和模拟器验证。 | B 用专用物理机复跑，C 复核脱敏证据后更新矩阵。 |
+| R11 | 本地 TLS、模拟器验证通过。vivo V2364A（Android 16）[真机自测](evidence/b-r11-2026-12-19/verification.md)通过 6/6，耗时 3.807 秒。 | C 复核独立自测包的证据范围和结果，确认后更新矩阵。 |
 | R07 | B 为复核人。 | F 提供同机同 release 包的三态数据后，B 核对冷启动、保存、切周各 20 次及 105.5 ms 基线。 |
 
-## 下一次先做 R11
+## R11 交接给 C
+
+1. 核对[真机记录](evidence/b-r11-2026-12-19/verification.md)和[手机导出的 TXT](evidence/b-r11-2026-12-19/R11-20261219-212338.txt)。本次独立自测包使用本机 HTTPS 模拟服务和虚构数据，APK 摘要与交付包一致。
+2. 对照[阶段四报告](evidence/b-stage4-2026-12-18/verification.md)中的本地和模拟器证据。真机 TXT 与原工程仪器测试 XML 分开归档。
+3. C 确认后更新[收官矩阵](2026-12-11-BYOK收官待完成清单.md)。若仍需原工程真机 XML，B 按下方流程补跑。
+
+### 原工程仪器测试补跑流程（按需）
 
 1. 在仓库根目录运行 `git status -sb` 和 `git pull --ff-only`，保留本地改动。记录 `git rev-parse HEAD`。环境为 Windows、JDK 21、Android SDK 37，使用仓库 Gradle Wrapper。
 2. 连接已授权 USB 调试的专用测试机，确认仅选择目标物理设备。以下命令会安装调试包和测试包，使用本地 HTTPS、虚构数据和临时 Room 库，无需真实 Key。
@@ -27,7 +33,6 @@ Get-FileHash app/build/outputs/apk/debug/app-debug.apk -Algorithm SHA256
 ```
 
 4. 检查 `app/build/outputs/androidTest-results/connected/debug/` 下的 XML，确认目标用例实际运行且无失败、错误和跳过。将设备型号、Android 版本、提交号、包摘要和脱敏 XML 归档至 `docs/evidence/b-r11-日期/`，勿上传原始请求头、序列号、密钥或个人信息。
-5. 请 C 复核后更新[收官矩阵](2026-12-11-BYOK收官待完成清单.md)。如有问题，保留未通过标记并记录复现步骤。A 负责项目最终签收。
 
 ## 交付与回归
 
