@@ -62,8 +62,8 @@ F 的鉴权接口也用于尚未开启 AI 时的主动连接测试，因此读�
   - 同设备全新安装基础版 `9fc8810` debug 包并构造学期、手工课 `R06-Course`、已完成任务 `R06-Task－Done` 与待办任务 `R06－Task－Todo`；使用 `adb install -r` **不卸载直接覆盖安装**至当前 BYOK 集成版（`firstInstallTime` 保持不变、`lastUpdateTime` 更新）；
   - 升级后 0 崩溃，默认 AI 关闭且 `no_backup/byok` 未初始化；拉取 SQLite 全表核对确认 `PRAGMA user_version = 5`，学期、课程、排课与任务（含完成时间与版本号）100% 无损保留；
   - 真机仪器测试另实证 v1 有数据/空库连续迁移至 v5、关闭 AI 可用，以及一致关闭业务库后的备份复制恢复（排除 BYOK 凭据目录，墓碑、幂等回执与课程缓存均完整恢复）。
-- **R05 交错并发与版本冲突真机核验（待 D 复核）**：
-  - 真机磁盘 Room + 真实 `SyncCoordinator` + `TaskWriteTools` + `GatedTaskWriteConfirmationPort` 实证 3 项通过：教务同步与手动修改均使旧 Agent 预览被拒（`VERSION_CONFLICT`）；同版本手动与 Agent 真并发恰有 1 方成功、另 1 方拒写；同步拉取期间发生的 Agent 与手动修改在迟到同步落库时受保护（`protectedCount == 1`），不静默覆盖。
+- **R05 交错并发与版本冲突真机核验（D 已复核通过，2026-12-22）**：
+  - 真机磁盘 Room + 真实 `SyncCoordinator` + `TaskWriteTools` + `GatedTaskWriteConfirmationPort` 实证 3 项通过：教务同步与手动修改均使旧 Agent 预览被拒（`VERSION_CONFLICT`）；同版本手动与 Agent 真并发恰有 1 方成功、另 1 方拒写；同步拉取期间发生的 Agent 与手动修改在迟到同步落库时受保护（`protectedCount == 1`），不静默覆盖。D 已于 2026-12-22 复核通过（无 P0/P1/P2，记录见证据文末 §七）。
 
 连接测试设备后的定向命令：
 

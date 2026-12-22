@@ -1,6 +1,6 @@
 # E 侧 R05 / R06 / R10 真机验收记录（2026-12-22）
 
-- **执行**：成员 E　|　**待复核**：R05 待 **D** 复核 · R06 待 **C** 复核 · R10 待 **F** 复核
+- **执行**：成员 E　|　**复核**：R05 已由 **D** 复核通过（2026-12-22，见文末 §七）· R06 待 **C** 复核 · R10 待 **F** 复核
 - **代码基线**：`main 98ead6c` + 本轮新增真机仪器测试套件 `app/src/androidTest/java/com/coursekeeper/data/R05R06R10DeviceTest.kt`
 - **真机设备**：Xiaomi `2410CRP4CC`（序列号脱敏，Android 15 / API 35）
 - **构建产物摘要（debug APK，本机验证）**：
@@ -29,7 +29,7 @@ adb shell am instrument -w -e class com.coursekeeper.data.R05R06R10DeviceTest co
 
 ---
 
-## 二、R05 真机验收（手动 / 教务同步 / Agent 交错并发，待 D 复核）
+## 二、R05 真机验收（手动 / 教务同步 / Agent 交错并发，D 已复核通过）
 
 | 检查项 | 实测方式与结果 | 对应真机用例 |
 |---|---|---|
@@ -96,3 +96,18 @@ adb shell am instrument -w -e class com.coursekeeper.data.R05R06R10DeviceTest co
 - `01-before-upgrade-9fc8810.png`：基础版 `9fc8810` 升级前任务页真机截图
 - `02-after-upgrade-byok.png`：覆盖升级至 BYOK 集成版（`98ead6c`）后首页真机截图（默认关闭 AI）
 - `r06-after-db-dump.json`：覆盖升级后拉取的脱敏 SQLite 全表核对快照（`user_version = 5`）
+
+## 七、D 复核记录（2026-12-22）
+
+- **复核人**：成员 D
+- **范围**：R05（手动 / 教务同步 / Agent 交错并发，版本冲突拒写不静默覆盖）—— `R05R06R10DeviceTest.kt` 3 个 R05 用例、`verification.md` §二/§五及原始 TXT。R06（C 复核）、R10（F 复核）不在本次范围。
+- **核对**：
+  - 用例覆盖矩阵 R05 四场景：`r05SchoolSyncAndManualEditsInvalidateStaleAgentPreviews`（同步/手动改版分别使旧修改预览、旧完成预览 `Rejected(VERSION_CONFLICT)`，DB 保持最新值、version 递增、`completedAt` 不被旧预览改动）、`r05ConcurrentManualAndAgentWritesHaveExactlyOneWinner`（同版本真并发恰一方成功，失败方 `VERSION_CONFLICT`）、`r05AgentAndManualEditsDuringSchoolFetchAreProtectedFromStaleSync`（同步拉取期间 Agent+手动修改，迟到同步 `IDLE` + `protectedCount == 1`，不静默覆盖、旧预览重放被拒）。
+  - 生产代码链路：`GatedTaskWriteConfirmationPort.confirm`（闸门）→ `TaskWriteTools.confirm`（凭证原子取出）→ `RepositoryTaskWriteGateway` → `CourseKeeperRepository.taskAtVersion` 在 `database.withTransaction` 内校验版本（`CourseKeeperRepository.kt:121-125`）→ `TaskWriteTools.kt:332` 映射 `VERSION_CONFLICT`；`SyncCoordinator.synchronize` 在网络请求前读 baseline（`SyncCoordinator.kt:73`），`mergeTasks` 对 `manualDirty`/`completedAt` 保护并 `protectedCount++`，版本不符抛 `VERSION_CONFLICT` 整模块回滚。测试使用的均为生产实现（真磁盘 Room、`SyncCoordinator`、`TaskWriteTools`、`GatedTaskWriteConfirmationPort`），非 mock。
+  - 证据：原始 TXT 解码（UTF-16LE + BOM）为 `R05R06R10DeviceTest:.......... Time: 1.314 OK (10 tests)`、`AndroidCredentialVaultTest:.. Time: 0.25 OK (2 tests)`；测试类 `@Test` 共 10 个（R05 3 + R06 3 + R10 4），数量一致；§二 R05 表 4 行与 3 个用例映射一致。
+  - 本地独立复跑（2026-12-22，`main 03af88c`）：`:app:compileDebugAndroidTestKotlin` BUILD SUCCESSFUL（CI 不编译 androidTest，本地补验新测试文件可编译）；`:app:testDebugUnitTest` **680 / 0 失败 / 0 跳过**（含 `AgentSyncIsolationTest` 3/3、`SyncCoordinatorTest` 27/27、`TaskWriteToolsTest` 32/32、`TaskWriteConfirmationControllerTest` 5/5、`TaskWriteConfirmationRoomTest` 4/4）。
+- **结论**：**R05 复核通过，无 P0/P1/P2。**
+- **非阻塞备注**：
+  1. 真机 TXT 为类级汇总（10 个点 + `OK (10 tests)`），不列逐用例名；与仓库 10 个 `@Test` 数量一致，R05 3 场景另有 JVM `AgentSyncIsolationTest` 同名独立复跑 3/3，采信成立，无需补证。
+  2. R05 的教务同步交错用可控 `ControlledAdapter` 构造确定性并发（Room/Repository/SyncCoordinator/TaskWriteTools/闸门为生产实现），真实教务网络链路由既有同步测试覆盖；与本文 §五-2 证据边界一致，接受。
+  3. R06 覆盖升级用 debug 签名包（非最终 release 锁包）、R10 跨域用设备内 Mock HTTPS —— 属 R06（C）/R10（F）复核范围，不阻塞 R05。
