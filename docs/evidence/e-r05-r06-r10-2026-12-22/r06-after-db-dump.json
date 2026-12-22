@@ -1,0 +1,82 @@
+{
+  "user_version": 5,
+  "tables": {
+    "courses": [
+      {
+        "id": "31ef51e5-6d34-4dec-825e-5705f77d799a",
+        "title": "R06-Course",
+        "semesterId": "semester-default",
+        "teacher": null,
+        "source": "MANUAL",
+        "externalId": null,
+        "version": 1,
+        "manualDirty": 0
+      }
+    ],
+    "data_revision": [
+      {
+        "id": 1,
+        "revision": 7
+      }
+    ],
+    "periods": [],
+    "schedules": [
+      {
+        "id": "d0becf6a-7367-36f8-a478-d47189c1df4c",
+        "courseId": "31ef51e5-6d34-4dec-825e-5705f77d799a",
+        "dayOfWeek": 1,
+        "startPeriod": 1,
+        "endPeriod": 2,
+        "weeks": 65535,
+        "weeksText": "1-16",
+        "location": null,
+        "teacher": null
+      }
+    ],
+    "school_course_cache": [],
+    "semesters": [
+      {
+        "id": "semester-default",
+        "name": "本学期",
+        "startsOn": "2026-09-01",
+        "weekCount": 20,
+        "version": 1
+      }
+    ],
+    "sync_records": [],
+    "tasks": [
+      {
+        "id": "6465ae74-b187-44a1-b4e9-f22f40bc987d",
+        "title": "R06-Task－Done",
+        "type": "HOMEWORK",
+        "dueAt": null,
+        "courseId": null,
+        "completedAt": "2026-12-22T22:12:01.107216",
+        "source": "MANUAL",
+        "externalId": null,
+        "version": 4,
+        "manualDirty": 1,
+        "schoolSubmission": null,
+        "sourceCourseId": null,
+        "sourceCourseName": null
+      },
+      {
+        "id": "e0a85adf-6250-43ab-8c74-8c8285764f7e",
+        "title": "R06－Task－Todo",
+        "type": "HOMEWORK",
+        "dueAt": null,
+        "courseId": null,
+        "completedAt": null,
+        "source": "MANUAL",
+        "externalId": null,
+        "version": 1,
+        "manualDirty": 0,
+        "schoolSubmission": null,
+        "sourceCourseId": null,
+        "sourceCourseName": null
+      }
+    ],
+    "tombstones": [],
+    "write_requests": []
+  }
+}

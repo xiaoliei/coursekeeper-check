@@ -48,10 +48,25 @@ F 的鉴权接口也用于尚未开启 AI 时的主动连接测试，因此读�
 - `AiCredentialStoreTest`：内存/加密模式、真实 Preferences 重开、密文绑定、清除与恢复、配置版本、测试结果失效、写失败、取消及请求构造不阻塞清除；使用虚构 Key 和 JVM AES 密钥提供器。
 - `AgentSyncIsolationTest`：学校更新、手动修改和真实 Agent 写工具交错执行；过期预览拒写、迟到同步不覆盖、并发写入只有一个成功。
 - R06 复用本轮全量执行的迁移和 `StorageRecoveryTest`，另验证清除/解密失败不改业务快照。结果与源码核对见 [本轮验证记录](evidence/e-byok-2026-12-08/verification.json)。
-- 新增 `AndroidCredentialVaultTest` 两项真实 Android Keystore 测试，使用独立测试别名与目录；本轮无连接设备，仅完成编译，尚未执行。R10 的设备验证与接入真实模型后的 R05/R06/R10 联调仍需完成，不能把本轮本地测试当成 Agent 全套验收。
+- 新增 `AndroidCredentialVaultTest` 两项真实 Android Keystore 测试，使用独立测试别名与目录；A 于 2026-12-14 在 vivo V2505A（Android 16 / API 36）真机代跑通过（2/2，见 [a-r01-2026-12-14](evidence/a-r01-2026-12-14/verification.md)），BLK-5 解除。
+
+## A05 真机验收收口与 R06 升级恢复记录（2026-12-22）
+
+基于 `main 98ead6c` 新增真机专项仪器套件 `app/src/androidTest/java/com/coursekeeper/data/R05R06R10DeviceTest.kt`（10 项），并在真实设备 **Xiaomi `2410CRP4CC`（Android 15 / API 35）** 完成 R05 / R06 / R10 真机实测，完整脱敏证据见 [e-r05-r06-r10-2026-12-22](evidence/e-r05-r06-r10-2026-12-22/verification.md)：
+
+- **密钥清除与恢复真机核验（R10，待 F 复核）**：
+  - `AndroidCredentialVaultTest` 2/2 OK（`0.25s`）、`R05R06R10DeviceTest` 中 R10 四项全部通过；
+  - 实证覆盖：默认 `SESSION_ONLY` 不落盘、切 `ENCRYPTED_PERSISTENT` 后经 Android Keystore AES-GCM 加密落盘且模拟进程重启可自动解密恢复、`clearKey()` 清除内存/密文/Keystore 且不删业务课程任务、篡改密文触发 `RECOVERY_FAILED`（脱敏提示不含路径与密钥、业务数据无损且可重填恢复）、同域改路径（`/v1` → `/v2`）清旧 Key/授权并作废旧令牌、`allowBackup=false` 与 `noBackupFilesDir` 核验、本地 HTTPS `MockWebServer` 302 跨域跳转触发 `REDIRECT_BLOCKED`（目标站收到 0 次请求）；
+  - 全套测试结束后扫描完整 `logcat`，测试 Key 命中 **0 次**，无明文泄露。
+- **R06 基础版升级与恢复真机记录（待 C 复核）**：
+  - 同设备全新安装基础版 `9fc8810` debug 包并构造学期、手工课 `R06-Course`、已完成任务 `R06-Task－Done` 与待办任务 `R06－Task－Todo`；使用 `adb install -r` **不卸载直接覆盖安装**至当前 BYOK 集成版（`firstInstallTime` 保持不变、`lastUpdateTime` 更新）；
+  - 升级后 0 崩溃，默认 AI 关闭且 `no_backup/byok` 未初始化；拉取 SQLite 全表核对确认 `PRAGMA user_version = 5`，学期、课程、排课与任务（含完成时间与版本号）100% 无损保留；
+  - 真机仪器测试另实证 v1 有数据/空库连续迁移至 v5、关闭 AI 可用，以及一致关闭业务库后的备份复制恢复（排除 BYOK 凭据目录，墓碑、幂等回执与课程缓存均完整恢复）。
+- **R05 交错并发与版本冲突真机核验（待 D 复核）**：
+  - 真机磁盘 Room + 真实 `SyncCoordinator` + `TaskWriteTools` + `GatedTaskWriteConfirmationPort` 实证 3 项通过：教务同步与手动修改均使旧 Agent 预览被拒（`VERSION_CONFLICT`）；同版本手动与 Agent 真并发恰有 1 方成功、另 1 方拒写；同步拉取期间发生的 Agent 与手动修改在迟到同步落库时受保护（`protectedCount == 1`），不静默覆盖。
 
 连接测试设备后的定向命令：
 
 ```powershell
-.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.coursekeeper.data.ai.AndroidCredentialVaultTest'
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.coursekeeper.data.ai.AndroidCredentialVaultTest,com.coursekeeper.data.R05R06R10DeviceTest'
 ```
