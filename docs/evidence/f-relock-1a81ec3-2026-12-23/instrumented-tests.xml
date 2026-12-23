@@ -1,0 +1,133 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="70" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-23T10:42:45" hostname="localhost">
+  <testsuite name="com.coursekeeper.CourseDeletionUiTest" tests="5" failures="0" errors="0" skipped="0" time="17.403" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="syncedCourseAllowsEditingOnly" classname="com.coursekeeper.CourseDeletionUiTest" time="6.595" />
+    <testcase name="manualCourseRequiresExplicitConfirmationAndSupportsCancel" classname="com.coursekeeper.CourseDeletionUiTest" time="3.117" />
+    <testcase name="agentSourceDoesNotExposeManualDeletion" classname="com.coursekeeper.CourseDeletionUiTest" time="2.436" />
+    <testcase name="updatedVersionRequiresFreshConfirmation" classname="com.coursekeeper.CourseDeletionUiTest" time="2.571" />
+    <testcase name="refreshedSourceClearsPendingConfirmation" classname="com.coursekeeper.CourseDeletionUiTest" time="2.684" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.HomeCourseUiTest" tests="3" failures="0" errors="0" skipped="0" time="5.490" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="finishedCoursesKeepTodayCountAndOfferTimetableInsteadOfLogin" classname="com.coursekeeper.HomeCourseUiTest" time="2.024" />
+    <testcase name="freeDayKeepsOtherDaysCoursesAndDoesNotAskForLogin" classname="com.coursekeeper.HomeCourseUiTest" time="1.898" />
+    <testcase name="emptyWeekOffersCourseMaintenance" classname="com.coursekeeper.HomeCourseUiTest" time="1.568" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.HomeIntegrationTest" tests="2" failures="0" errors="0" skipped="0" time="10.886" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="homeCountersOpenExactDateFiltersInsteadOfOnlyOpenOrDone" classname="com.coursekeeper.HomeIntegrationTest" time="4.753" />
+    <testcase name="homeCreateCompletionUndoAndActivityRecreationUseTheSameDatabase" classname="com.coursekeeper.HomeIntegrationTest" time="6.133" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.HomeSummaryUiTest" tests="6" failures="0" errors="0" skipped="0" time="12.609" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="teachingWeekAndPressureSummaryIncludeExplanation" classname="com.coursekeeper.HomeSummaryUiTest" time="1.949" />
+    <testcase name="offlineDetailsCanCloseWithoutChangingCachedCounts" classname="com.coursekeeper.HomeSummaryUiTest" time="2.306" />
+    <testcase name="noSemesterAndNoPressureDoNotShowExampleValues" classname="com.coursekeeper.HomeSummaryUiTest" time="1.658" />
+    <testcase name="partialExpiredModuleCanRequestLoginFromDetails" classname="com.coursekeeper.HomeSummaryUiTest" time="2.337" />
+    <testcase name="partialFailureDetailsPreserveSuccessTimeAndManualTaskEntry" classname="com.coursekeeper.HomeSummaryUiTest" time="2.250" />
+    <testcase name="syncingDetailsRetainPreviousSuccessAndDoNotOfferLogin" classname="com.coursekeeper.HomeSummaryUiTest" time="2.109" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.HomeSyncUiTest" tests="8" failures="0" errors="0" skipped="0" time="17.007" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="expiredModuleOpensSchoolLoginWithoutRefreshing" classname="com.coursekeeper.HomeSyncUiTest" time="2.017" />
+    <testcase name="offlineRetryKeepsTaskVisibleWhenSyncStarts" classname="com.coursekeeper.HomeSyncUiTest" time="2.130" />
+    <testcase name="refreshWithoutSchoolConnectionOpensLoginWithoutRefreshing" classname="com.coursekeeper.HomeSyncUiTest" time="2.031" />
+    <testcase name="swipeDownAtTopInvokesRefresh" classname="com.coursekeeper.HomeSyncUiTest" time="2.054" />
+    <testcase name="refreshAfterFastLogoutOpensLoginInsteadOfSyncing" classname="com.coursekeeper.HomeSyncUiTest" time="2.098" />
+    <testcase name="schoolButtonCannotReopenLoginWhileLogoutRuns" classname="com.coursekeeper.HomeSyncUiTest" time="2.051" />
+    <testcase name="refreshButtonSuppressesAnotherTapUntilRefreshEnds" classname="com.coursekeeper.HomeSyncUiTest" time="2.260" />
+    <testcase name="partialSyncCanRetryFromDetailsWithoutClearingCachedTasks" classname="com.coursekeeper.HomeSyncUiTest" time="2.366" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.NavigationTest" tests="12" failures="0" errors="0" skipped="0" time="36.341" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="tappingNavigationItemDismissesUndoSnackbarEvenOnSameTab" classname="com.coursekeeper.NavigationTest" time="2.270" />
+    <testcase name="partialExpiredDetailsOpenRealSchoolSlotInsteadOfDemoDialog" classname="com.coursekeeper.NavigationTest" time="2.343" />
+    <testcase name="shellTaskButtonPreservesQueryOnTaskPageAndRoutesOtherPagesToPending" classname="com.coursekeeper.NavigationTest" time="2.708" />
+    <testcase name="fourDestinationsAreReachable" classname="com.coursekeeper.NavigationTest" time="2.959" />
+    <testcase name="offlineStillAllowsTaskCreation" classname="com.coursekeeper.NavigationTest" time="3.703" />
+    <testcase name="firstLaunchExposesReservedExcelAndNoticeEntries" classname="com.coursekeeper.NavigationTest" time="2.253" />
+    <testcase name="r01BaseFourTabsAndManualAddRemainUsableWithAiUnconfigured" classname="com.coursekeeper.NavigationTest" time="5.575" />
+    <testcase name="r01QuickDisableAiFromTopBarPreservesBaseNavigation" classname="com.coursekeeper.NavigationTest" time="4.874" />
+    <testcase name="topBarImportMenuExposesReservedExcelAndNoticeEntries" classname="com.coursekeeper.NavigationTest" time="3.036" />
+    <testcase name="suppliedCourseSlotReplacesOnlyCoursesAndKeepsNavigation" classname="com.coursekeeper.NavigationTest" time="2.402" />
+    <testcase name="firstLaunchCanEnterManualMode" classname="com.coursekeeper.NavigationTest" time="1.885" />
+    <testcase name="realSchoolEntryAndImportMenuRemainAvailableTogether" classname="com.coursekeeper.NavigationTest" time="2.333" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.StatisticsChartsUiTest" tests="6" failures="0" errors="0" skipped="0" time="10.756" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="emptyStatesReplaceChartsWithoutZeroBars" classname="com.coursekeeper.StatisticsChartsUiTest" time="1.719" />
+    <testcase name="typeChartShowsBarsCountsAndDenominatorCaption" classname="com.coursekeeper.StatisticsChartsUiTest" time="1.856" />
+    <testcase name="typeRowReadsOnceWithoutChildTextDuplication" classname="com.coursekeeper.StatisticsChartsUiTest" time="1.831" />
+    <testcase name="dueChartShowsThreeLegendEntriesAndCaption" classname="com.coursekeeper.StatisticsChartsUiTest" time="1.867" />
+    <testcase name="dueChartWithSingleNonZeroBucketStillShowsFullLegend" classname="com.coursekeeper.StatisticsChartsUiTest" time="1.716" />
+    <testcase name="typeBarCarriesAccessibleShareDescription" classname="com.coursekeeper.StatisticsChartsUiTest" time="1.767" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.ai.AiScreensUiTest" tests="4" failures="0" errors="0" skipped="0" time="21.608" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="updatePreviewHighlightsClearedDueDateAndDisablesSubmittingActions" classname="com.coursekeeper.ai.AiScreensUiTest" time="2.447" />
+    <testcase name="consentGatesProbesAndBothResultsAreRequiredToEnableAi" classname="com.coursekeeper.ai.AiScreensUiTest" time="10.945" />
+    <testcase name="verifiedRevisionAndCustomRecoveryErrorAreShown" classname="com.coursekeeper.ai.AiScreensUiTest" time="4.193" />
+    <testcase name="disabledChatShowsSettingsEntryAndEnabledChatShowsStatusHint" classname="com.coursekeeper.ai.AiScreensUiTest" time="4.023" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.ai.R08R12CoreDeviceTest" tests="10" failures="0" errors="0" skipped="0" time="4.408" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="r12RateLimitAutoRetriesOnceThenStops" classname="com.coursekeeper.ai.R08R12CoreDeviceTest" time="0.784" />
+    <testcase name="r12UsageIsKeptAndMissingUsageIsMarked" classname="com.coursekeeper.ai.R08R12CoreDeviceTest" time="0.106" />
+    <testcase name="r12ModelRequestBudgetStopsAtFive" classname="com.coursekeeper.ai.R08R12CoreDeviceTest" time="0.392" />
+    <testcase name="r08ClosingAiWhileWaitingForConfirmationAbortsWithZeroWrites" classname="com.coursekeeper.ai.R08R12CoreDeviceTest" time="0.232" />
+    <testcase name="r12ToolRoundBudgetStopsAtFour" classname="com.coursekeeper.ai.R08R12CoreDeviceTest" time="0.379" />
+    <testcase name="r08ClosingAiDuringCommitWaitsAndKeepsCommittedResult" classname="com.coursekeeper.ai.R08R12CoreDeviceTest" time="0.478" />
+    <testcase name="r12TimeoutFailsTheTurnWithoutWriting" classname="com.coursekeeper.ai.R08R12CoreDeviceTest" time="0.500" />
+    <testcase name="r12QuotaExceededFailsTheTurnAndDoesNotRetry" classname="com.coursekeeper.ai.R08R12CoreDeviceTest" time="0.129" />
+    <testcase name="r11ConsentPayloadAndConfigIsolation" classname="com.coursekeeper.ai.R08R12CoreDeviceTest" time="1.276" />
+    <testcase name="r08ClosingAiWhileWaitingForModelCancelsRunWithZeroWrites" classname="com.coursekeeper.ai.R08R12CoreDeviceTest" time="0.132" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.ai.R08R12UiDeviceTest" tests="2" failures="0" errors="0" skipped="0" time="12.138" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="r12ChatDisplaysUsageAndMissingUsageMark" classname="com.coursekeeper.ai.R08R12UiDeviceTest" time="3.811" />
+    <testcase name="r12ConsentDialogDisclosesCostBeforeAnyProbe" classname="com.coursekeeper.ai.R08R12UiDeviceTest" time="8.327" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.data.R05R06R10DeviceTest" tests="10" failures="0" errors="0" skipped="0" time="2.956" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="r10MaskingRealKeystorePersistenceRestartAndClearKeyPreserveBusinessData" classname="com.coursekeeper.data.R05R06R10DeviceTest" time="0.607" />
+    <testcase name="r10EndpointPathChangeClearsKeyConsentAndBlocksOldLease" classname="com.coursekeeper.data.R05R06R10DeviceTest" time="0.135" />
+    <testcase name="r10CorruptedCiphertextTriggersRecoveryFailedWithoutTouchingBusinessData" classname="com.coursekeeper.data.R05R06R10DeviceTest" time="0.398" />
+    <testcase name="r05SchoolSyncAndManualEditsInvalidateStaleAgentPreviews" classname="com.coursekeeper.data.R05R06R10DeviceTest" time="0.213" />
+    <testcase name="r05AgentAndManualEditsDuringSchoolFetchAreProtectedFromStaleSync" classname="com.coursekeeper.data.R05R06R10DeviceTest" time="0.177" />
+    <testcase name="r06V1BaselineWithRecordsMigratesLosslesslyAndWorksWithAiDisabled" classname="com.coursekeeper.data.R05R06R10DeviceTest" time="0.443" />
+    <testcase name="r10BackupExclusionManifestAndCrossOriginRedirectBlocked" classname="com.coursekeeper.data.R05R06R10DeviceTest" time="0.215" />
+    <testcase name="r06EmptyV1BaselineMigratesCleanlyWithoutInventingRecords" classname="com.coursekeeper.data.R05R06R10DeviceTest" time="0.373" />
+    <testcase name="r05ConcurrentManualAndAgentWritesHaveExactlyOneWinner" classname="com.coursekeeper.data.R05R06R10DeviceTest" time="0.093" />
+    <testcase name="r06ConsistentBusinessBackupRestoreExcludesByokAndPreservesData" classname="com.coursekeeper.data.R05R06R10DeviceTest" time="0.302" />
+  </testsuite>
+  <testsuite name="com.coursekeeper.data.ai.AndroidCredentialVaultTest" tests="2" failures="0" errors="0" skipped="0" time="0.360" timestamp="2026-12-23T10:42:45" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="realKeystoreEncryptsWithRandomIvAndRejectsWrongEndpointOrTampering" classname="com.coursekeeper.data.ai.AndroidCredentialVaultTest" time="0.141" />
+    <testcase name="missingKeystoreEntryFailsRecoveryAndNewKeyCanBeSaved" classname="com.coursekeeper.data.ai.AndroidCredentialVaultTest" time="0.219" />
+  </testsuite>
+</testsuites>
