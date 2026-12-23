@@ -1,0 +1,65 @@
+[
+ {
+  "case": "gate-tools-fail",
+  "conn": [
+   "已通过 · 24 ms",
+   "连接测试通过（api.deepseek.com）",
+   "token 用量：输入 12 · 输出 8 · 合计 20"
+  ],
+  "tool": [
+   "模型未返回工具调用，不能启用 Agent；请更换支持工具调用的模型",
+   "开始工具能力测试"
+  ],
+  "switch": {
+   "switch_enabled": "false",
+   "switch_checked": "false",
+   "ai_text": "AI 已关闭",
+   "bounds": "[854,409][991,535]"
+  },
+  "hint": [
+   "开启前，请保存配置和密钥、确认数据接收方，并通过当前配置的连接与工具能力测试。"
+  ]
+ },
+ {
+  "case": "gate-both-pass",
+  "conn": [
+   "已通过 · 23 ms",
+   "连接测试通过（api.deepseek.com）",
+   "token 用量：输入 12 · 输出 8 · 合计 20"
+  ],
+  "tool": [
+   "已通过 · 16 ms",
+   "工具能力测试通过（api.deepseek.com）",
+   "token 用量：输入 12 · 输出 8 · 合计 20"
+  ],
+  "switch": {
+   "switch_enabled": "true",
+   "switch_checked": "false",
+   "ai_text": "AI 已关闭",
+   "bounds": "[854,409][991,535]"
+  },
+  "hint": [
+   "当前配置的连接与工具能力均已验证。"
+  ]
+ },
+ {
+  "case": "gate-wrong-key",
+  "conn": [
+   "密钥鉴权失败，请检查或替换 API Key",
+   "开始连接测试"
+  ],
+  "tool": [
+   "密钥鉴权失败，请检查或替换 API Key",
+   "开始工具能力测试"
+  ],
+  "switch": {
+   "switch_enabled": "false",
+   "switch_checked": "false",
+   "ai_text": "AI 已关闭",
+   "bounds": "[854,409][991,535]"
+  },
+  "hint": [
+   "开启前，请保存配置和密钥、确认数据接收方，并通过当前配置的连接与工具能力测试。"
+  ]
+ }
+]

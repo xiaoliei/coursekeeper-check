@@ -8,7 +8,7 @@
 
 - [x] `git status -sb` 干净，且 `main` 与 `origin/main` 无分叉；
 - [x] 群内确认 A/B/C/D/E 均无待合入分支（`git ls-remote --heads origin` 的 `feat/*`、`fix/*` 无新提交）；（2026-12-06：A 群内确认无待合入；远端 `feat/school-adapter`（领先 9 个提交）、`fix/school-adapter-review`（领先 4 个）为 11-14～11-17 的历史分支，提交已以 `85d635b`/`8c6658b`/`2994731`/`2bcf37b` 落在 main，`git cherry` 确认后者的 4 个补丁 main 均有等价提交；其余分支领先 0）
-- [x] 记录锁定的提交号：`git rev-parse HEAD` → 填入 §五 表格；（第一轮 `7353a75`；**2026-12-06 晚重锁为 `9fc8810`**：其后合入 E `165aa77`、C `650a2fc` 两处 P2 修复与 release 构建配置，按「代码一改从头再来」重跑）
+- [x] 记录锁定的提交号：`git rev-parse HEAD` → 填入 §五 表格；（第一轮 `7353a75`；**2026-12-06 晚重锁为 `9fc8810`**：其后合入 E `165aa77`、C `650a2fc` 两处 P2 修复与 release 构建配置，按「代码一改从头再来」重跑；**2026-12-22 再次重锁为 `1a81ec3`**：其后合入 A/B 的 BYOK/Agent 系列，按「代码一改从头再来」重跑，CI run 51092979506 `success`）
 - [x] README 与《全组未完成清单》中「最终产物随结项锁定提交号」的占位改为该提交号。
 
 ## 二、重跑门禁（约 4 分钟 + 仪器测试约 3 分钟）
@@ -52,19 +52,19 @@ export JAVA_HOME="D:/Program Files/Android/Android Studio/jbr"
 
 ## 五、锁定记录表（锁定后填写）
 
-| 项 | 2026-12-04 临时快照（`12d4645`） | 第一轮（2026-12-06，`7353a75`，debug） | **当前（2026-12-06 晚，`9fc8810`，release）** |
-| --- | --- | --- | --- |
-| 提交号 | `12d4645` | `7353a750c57857269145667aa338b7eade26de0`（最后一个代码提交 `31860d2`，其后仅文档） | **`9fc8810be16277a272cb1236e7364e986b17a2c2`**（锁定提交本身即最后一个代码提交） |
-| `:app:testDebugUnitTest` | 507 / 0 / 0 / 0 | 519 / 0 / 0 / 0（58 个套件） | **527 / 0 / 0 / 0**（59 个套件，`--rerun` 强制重跑，XML 汇总） |
-| `:app:testReleaseUnitTest` | — | — | **527 / 0 / 0 / 0**（59 个套件，`--rerun`） |
-| `:app:connectedDebugAndroidTest` | 35 / 0（API 37 Medium_Phone） | 35 / 0 / 0 / 0（本地构建） | **35 / 0 / 0 / 0**（API 37 Medium_Phone；**跑在本地 debug 构建上，未在 CI 包上执行**） |
-| 构建 | 通过 | `assembleDebug` 通过；CI run 47600188525 `success` | `assembleDebug` + `assembleRelease` 通过；CI run 47646623121 `success`，含 release 签名校验 |
-| APK 大小 / SHA-256 | 14,006,414 B / `624dac81…` | 13,711,109 B / `a1d97335…`（CI debug 包） | **9,218,282 B / `a408f3affb2ce12205dbaf06148741af7c8d94be743321c38aa5a248f766e651`**（CI release 包，证书 `c4511df7…`；本地构建 `bb0daa2f…`，不对外） |
-| 冷启动（VM，10 次中位 / P95） | 未复采 | 2939 / 3150 ms | **771 / 858.5 ms**（同场 debug 对照 2955 / 3027.4 ms） |
-| 看板首次 / 切回（中位 / P95） | 未复采 | 164.5/195.1、118.7/142.8 ms | **63.7/124.3、52.7/77.0 ms**（同场 debug 对照 148.9/159.0、111.4/116.2 ms） |
-| 看板数字手工核对 | — | 通过 | 通过（本周 1/4、4 类各 1、截止 5/0/1、压力 50·适中、提醒 3 条，逐项一致） |
+| 项 | 2026-12-04 临时快照（`12d4645`） | 第一轮（2026-12-06，`7353a75`，debug） | 上一轮（2026-12-06 晚，`9fc8810`，release） | **当前（2026-12-22，`1a81ec3`，release）** |
+| --- | --- | --- | --- | --- |
+| 提交号 | `12d4645` | `7353a750c57857269145667aa338b7eade26de0`（最后一个代码提交 `31860d2`，其后仅文档） | `9fc8810be16277a272cb1236e7364e986b17a2c2`（锁定提交本身即最后一个代码提交） | **`1a81ec3408ba3a21c2fa8629f4af9c4d00f799a2`**（最后一个代码提交 `7316203`，锁定提交自身为文档提交） |
+| `:app:testDebugUnitTest` | 507 / 0 / 0 / 0 | 519 / 0 / 0 / 0（58 个套件） | 527 / 0 / 0 / 0（59 个套件） | **680 / 0 / 0 / 0**（77 个套件，本地 `--rerun` XML 汇总；同提交 CI run 51092979506 通过。较上轮 +153：BYOK/Agent 系列 `app/src/test` 净增约 3748 行） |
+| `:app:testReleaseUnitTest` | — | — | 527 / 0 / 0 / 0（59 个套件，`--rerun`） | **680 / 0 / 0 / 0**（77 个套件，本地 `--rerun`） |
+| `:app:connectedDebugAndroidTest` | 35 / 0（API 37 Medium_Phone） | 35 / 0 / 0 / 0（本地构建） | 35 / 0 / 0 / 0（API 37 Medium_Phone；跑在本地 debug 构建上，未在 CI 包上执行） | **本次尚未跑，待 API 37 模拟器补跑后回填** |
+| 构建 | 通过 | `assembleDebug` 通过；CI run 47600188525 `success` | `assembleDebug` + `assembleRelease` 通过；CI run 47646623121 `success`，含 release 签名校验 | `assembleDebug` + `assembleRelease` 通过；CI run 51092979506 `success`（testDebugUnitTest + testReleaseUnitTest + assembleDebug + assembleRelease + release 签名校验），另本地双 variant 单测门禁通过 |
+| APK 大小 / SHA-256 | 14,006,414 B / `624dac81…` | 13,711,109 B / `a1d97335…`（CI debug 包） | 9,218,282 B / `a408f3affb2ce12205dbaf06148741af7c8d94be743321c38aa5a248f766e651`（CI release 包，证书 `c4511df7…`；本地构建 `bb0daa2f…`，不对外） | **9,702,571 B / `8811183092c384a6de3922201b67451623f66b1a7b8279a6c914c05f432efd5f`**（CI release 包 `coursekeeper-0.2.0-1a81ec3-release.apk`，证书 `c4511df7…` 与 §六 一致） |
+| 冷启动（VM，10 次中位 / P95） | 未复采 | 2939 / 3150 ms | 771 / 858.5 ms（同场 debug 对照 2955 / 3027.4 ms） | **模拟器两态对比见 R07 报告，真机复采待办** |
+| 看板首次 / 切回（中位 / P95） | 未复采 | 164.5/195.1、118.7/142.8 ms | 63.7/124.3、52.7/77.0 ms（同场 debug 对照 148.9/159.0、111.4/116.2 ms） | **模拟器两态对比见 R07 报告，真机复采待办** |
+| 看板数字手工核对 | — | 通过 | 通过（本周 1/4、4 类各 1、截止 5/0/1、压力 50·适中、提醒 3 条，逐项一致） | — |
 
-证据：当前轮 [evidence/f-final-relock-2026-12-06/verification.md](evidence/f-final-relock-2026-12-06/verification.md)；第一轮 [evidence/f-perf-baseline-2026-12-06/verification.md](evidence/f-perf-baseline-2026-12-06/verification.md)。真机冷启动未在任何最终包上复采，报告已注明样本与最终包的差异。
+证据：当前轮 [evidence/f-final-relock-2026-12-06/verification.md](evidence/f-final-relock-2026-12-06/verification.md)；第一轮 [evidence/f-perf-baseline-2026-12-06/verification.md](evidence/f-perf-baseline-2026-12-06/verification.md)。2026-12-22 重锁轮的性能证据目录为 `evidence/f-r07-*`（待 R07 报告任务落盘）。真机冷启动未在任何最终包上复采，报告已注明样本与最终包的差异。
 
 ## 六、release 包（2026-12-06 起对外交付以 release 包为准）
 
@@ -85,9 +85,9 @@ export JAVA_HOME="D:/Program Files/Android/Android Studio/jbr"
 
 ## 七、归档（锁定后一次性完成）
 
-- [x] APK 归档到结项产物目录，命名为 `coursekeeper-<versionName>-<commit短号>-release.apk`；（`archive/coursekeeper-final/coursekeeper-0.2.0-9fc8810-release.apk`，CI `app-release` artifact 原文件，证书指纹与 §六 一致；debug 包不归档）
-- [x] 源码快照：`git archive --format=zip -o coursekeeper-src-<commit短号>.zip <commit>`；（`archive/coursekeeper-final/coursekeeper-src-9fc8810.zip`）
-- [x] 性能证据目录（JSON + 截图）随报告一起归档；（`evidence/f-final-relock-2026-12-06/`；采样脚本沿用 `evidence/f-perf-baseline-2026-12-06/perf.py`）
+- [x] APK 归档到结项产物目录，命名为 `coursekeeper-<versionName>-<commit短号>-release.apk`；（`archive/coursekeeper-final/coursekeeper-0.2.0-9fc8810-release.apk`；**2026-12-22 重锁新增 `coursekeeper-0.2.0-1a81ec3-release.apk`**：9,702,571 B，SHA-256 `88111830…`，CI run 51092979506 `app-release` artifact 原文件，证书指纹与 §六 一致；debug 包不归档）
+- [x] 源码快照：`git archive --format=zip -o coursekeeper-src-<commit短号>.zip <commit>`；（`archive/coursekeeper-final/coursekeeper-src-9fc8810.zip`；**2026-12-22 重锁新增 `coursekeeper-src-1a81ec3.zip`**：`git archive 1a81ec3`）
+- [x] 性能证据目录（JSON + 截图）随报告一起归档；（`evidence/f-final-relock-2026-12-06/`，采样脚本沿用 `evidence/f-perf-baseline-2026-12-06/perf.py`；**2026-12-22 重锁轮证据见 `docs/evidence/f-r07-*`，待 R07 报告任务落盘**）
 - [x] 更新 `README.md`、`docs/2026-11-30-全组未完成清单-精简收尾版.md` 的最终提交号与产物信息；
 - [ ] 在《真机测试总表》补一行「最终候选包冷启动/回归」记录（A/D 执行）。
 

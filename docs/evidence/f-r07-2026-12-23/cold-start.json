@@ -1,0 +1,316 @@
+[
+ {
+  "state": "ai-off",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2529,
+    "WaitTime": 2533,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2539,
+    "WaitTime": 2542,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2506,
+    "WaitTime": 2511,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2478,
+    "WaitTime": 2483,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2544,
+    "WaitTime": 2546,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2458,
+    "WaitTime": 2461,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2438,
+    "WaitTime": 2443,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2480,
+    "WaitTime": 2482,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2465,
+    "WaitTime": 2468,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2457,
+    "WaitTime": 2459,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2448,
+    "WaitTime": 2451,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2482,
+    "WaitTime": 2485,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2511,
+    "WaitTime": 2514,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2394,
+    "WaitTime": 2397,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2449,
+    "WaitTime": 2453,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2476,
+    "WaitTime": 2478,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2432,
+    "WaitTime": 2434,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2477,
+    "WaitTime": 2478,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2466,
+    "WaitTime": 2470,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2514,
+    "WaitTime": 2517,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 2394,
+   "median_ms": 2476.5,
+   "mean_ms": 2477.2,
+   "p90_ms": 2530.0,
+   "p95_ms": 2539.2,
+   "max_ms": 2544,
+   "wait_median_ms": 2478.0
+  },
+  "device": "sdk_gphone64_x86_64",
+  "api": "36"
+ },
+ {
+  "state": "ai-idle",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2730,
+    "WaitTime": 2732,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2512,
+    "WaitTime": 2514,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2543,
+    "WaitTime": 2545,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2543,
+    "WaitTime": 2547,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2488,
+    "WaitTime": 2490,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2426,
+    "WaitTime": 2428,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2464,
+    "WaitTime": 2465,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2493,
+    "WaitTime": 2496,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2445,
+    "WaitTime": 2449,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2472,
+    "WaitTime": 2477,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2416,
+    "WaitTime": 2420,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2503,
+    "WaitTime": 2507,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2485,
+    "WaitTime": 2487,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2455,
+    "WaitTime": 2457,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2532,
+    "WaitTime": 2534,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2538,
+    "WaitTime": 2543,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2454,
+    "WaitTime": 2457,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2485,
+    "WaitTime": 2487,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2472,
+    "WaitTime": 2473,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 2488,
+    "WaitTime": 2491,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 2416,
+   "median_ms": 2486.5,
+   "mean_ms": 2497.2,
+   "p90_ms": 2543.0,
+   "p95_ms": 2552.3,
+   "max_ms": 2730,
+   "wait_median_ms": 2488.5
+  },
+  "device": "sdk_gphone64_x86_64",
+  "api": "36"
+ }
+]

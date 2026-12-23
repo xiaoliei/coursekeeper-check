@@ -1,0 +1,241 @@
+[
+ {
+  "case": "c2-429-rate-limit",
+  "base_url": "https://api.deepseek.com:7777",
+  "key": "sk-limit",
+  "probe": "连接测试",
+  "config_saved": true,
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "probe_result": [
+   "请求被限流，请稍后重试",
+   "开始连接测试"
+  ],
+  "mock_log": [
+   "17:16:00 REQ key='sk-wrong-key-000' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:16:00 unknown key 'sk-wrong-key-000' -> 401",
+   "17:17:16 REQ key='sk-limit' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:17:16 sk-limit -> 429",
+   "17:17:16 REQ key='sk-limit' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:17:16 sk-limit -> 429"
+  ],
+  "base_pages_after_error": [
+   "上午好，同学",
+   "今日课程",
+   "今日截止",
+   "今日已完成",
+   "请先完善学期设置，再查看课程安排。"
+  ]
+ },
+ {
+  "case": "c3-402-quota",
+  "base_url": "https://api.deepseek.com:7777",
+  "key": "sk-quota",
+  "probe": "连接测试",
+  "config_saved": true,
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "probe_result": [
+   "服务账户额度不足，请前往服务商处理",
+   "开始连接测试"
+  ],
+  "mock_log": [
+   "17:17:16 REQ key='sk-limit' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:17:16 sk-limit -> 429",
+   "17:17:16 REQ key='sk-limit' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:17:16 sk-limit -> 429",
+   "17:18:23 REQ key='sk-quota' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:18:23 sk-quota -> 402"
+  ],
+  "base_pages_after_error": [
+   "上午好，同学",
+   "今日课程",
+   "今日截止",
+   "今日已完成",
+   "请先完善学期设置，再查看课程安排。"
+  ]
+ },
+ {
+  "case": "c4-malformed-json",
+  "base_url": "https://api.deepseek.com:7777",
+  "key": "sk-malformed",
+  "probe": "连接测试",
+  "config_saved": true,
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••rmed",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "probe_result": [
+   "模型返回格式异常，请重试或更换模型",
+   "开始连接测试"
+  ],
+  "mock_log": [
+   "17:17:16 REQ key='sk-limit' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:17:16 sk-limit -> 429",
+   "17:18:23 REQ key='sk-quota' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:18:23 sk-quota -> 402",
+   "17:19:29 REQ key='sk-malformed' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:19:29 sk-malformed -> bad json"
+  ],
+  "base_pages_after_error": [
+   "上午好，同学",
+   "今日课程",
+   "今日截止",
+   "今日已完成",
+   "请先完善学期设置，再查看课程安排。"
+  ]
+ },
+ {
+  "case": "c5-500-server-error",
+  "base_url": "https://api.deepseek.com:7777",
+  "key": "sk-http500",
+  "probe": "连接测试",
+  "config_saved": true,
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••p500",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "probe_result": [
+   "模型服务暂时不可用，请稍后重试",
+   "开始连接测试"
+  ],
+  "mock_log": [
+   "17:18:23 REQ key='sk-quota' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:18:23 sk-quota -> 402",
+   "17:19:29 REQ key='sk-malformed' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:19:29 sk-malformed -> bad json",
+   "17:20:35 REQ key='sk-http500' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:20:35 sk-http500"
+  ],
+  "base_pages_after_error": [
+   "上午好，同学",
+   "今日课程",
+   "今日截止",
+   "今日已完成",
+   "请先完善学期设置，再查看课程安排。"
+  ]
+ },
+ {
+  "case": "c6-unknown-model",
+  "base_url": "https://api.deepseek.com:7777",
+  "key": "sk-ok",
+  "probe": "连接测试",
+  "config_saved": true,
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "probe_result": [
+   "已通过 · 69 ms",
+   "连接测试通过（api.deepseek.com）",
+   "token 用量：输入 12 · 输出 8 · 合计 20"
+  ],
+  "mock_log": [
+   "17:18:23 sk-quota -> 402",
+   "17:19:29 REQ key='sk-malformed' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:19:29 sk-malformed -> bad json",
+   "17:20:35 REQ key='sk-http500' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:20:35 sk-http500",
+   "17:21:42 REQ key='sk-ok' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'"
+  ],
+  "base_pages_after_error": [
+   "上午好，同学",
+   "今日课程",
+   "今日截止",
+   "今日已完成",
+   "请先完善学期设置，再查看课程安排。"
+  ]
+ },
+ {
+  "case": "c7-timeout-slow",
+  "base_url": "https://api.deepseek.com:7777",
+  "key": "sk-slow",
+  "probe": "连接测试",
+  "config_saved": true,
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "probe_result": [
+   "无法连接模型服务，请检查网络或接口地址",
+   "开始连接测试"
+  ],
+  "mock_log": [
+   "17:19:29 sk-malformed -> bad json",
+   "17:20:35 REQ key='sk-http500' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:20:35 sk-http500",
+   "17:21:42 REQ key='sk-ok' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:22:50 REQ key='sk-slow' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:22:50 sk-slow sleeping 120s"
+  ],
+  "base_pages_after_error": [
+   "上午好，同学",
+   "今日课程",
+   "今日截止",
+   "今日已完成",
+   "请先完善学期设置，再查看课程安排。"
+  ]
+ },
+ {
+  "case": "c8-network-unreachable",
+  "base_url": "https://10.0.2.2:59999",
+  "key": "sk-ok",
+  "probe": "连接测试",
+  "config_saved": true,
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "probe_result": [
+   "连接模型服务超时，请检查网络后重试",
+   "开始连接测试"
+  ],
+  "mock_log": [
+   "17:19:29 sk-malformed -> bad json",
+   "17:20:35 REQ key='sk-http500' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:20:35 sk-http500",
+   "17:21:42 REQ key='sk-ok' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:22:50 REQ key='sk-slow' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:22:50 sk-slow sleeping 120s"
+  ],
+  "base_pages_after_error": [
+   "上午好，同学",
+   "今日课程",
+   "今日截止",
+   "今日已完成",
+   "请先完善学期设置，再查看课程安排。"
+  ]
+ }
+]

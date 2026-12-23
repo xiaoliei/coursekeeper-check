@@ -15,3 +15,6 @@ docs/evidence/c-samples/
 
 # 本机临时验证产物（拉库、APK 副本、UI dump），禁止入库。
 out/
+
+# 结项产物归档（APK / 源码快照，体积大，仅留本机；文档中按路径引用）。
+archive/coursekeeper-final/

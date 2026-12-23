@@ -54,16 +54,18 @@ F 的鉴权接口也用于尚未开启 AI 时的主动连接测试，因此读�
 
 基于 `main 98ead6c` 新增真机专项仪器套件 `app/src/androidTest/java/com/coursekeeper/data/R05R06R10DeviceTest.kt`（10 项），并在真实设备 **Xiaomi `2410CRP4CC`（Android 15 / API 35）** 完成 R05 / R06 / R10 真机实测，完整脱敏证据见 [e-r05-r06-r10-2026-12-22](evidence/e-r05-r06-r10-2026-12-22/verification.md)：
 
-- **密钥清除与恢复真机核验（R10，待 F 复核）**：
+- **密钥清除与恢复真机核验（R10，F 已复核通过，2026-12-22）**：
   - `AndroidCredentialVaultTest` 2/2 OK（`0.25s`）、`R05R06R10DeviceTest` 中 R10 四项全部通过；
   - 实证覆盖：默认 `SESSION_ONLY` 不落盘、切 `ENCRYPTED_PERSISTENT` 后经 Android Keystore AES-GCM 加密落盘且模拟进程重启可自动解密恢复、`clearKey()` 清除内存/密文/Keystore 且不删业务课程任务、篡改密文触发 `RECOVERY_FAILED`（脱敏提示不含路径与密钥、业务数据无损且可重填恢复）、同域改路径（`/v1` → `/v2`）清旧 Key/授权并作废旧令牌、`allowBackup=false` 与 `noBackupFilesDir` 核验、本地 HTTPS `MockWebServer` 302 跨域跳转触发 `REDIRECT_BLOCKED`（目标站收到 0 次请求）；
-  - 全套测试结束后扫描完整 `logcat`，测试 Key 命中 **0 次**，无明文泄露。
+  - 全套测试结束后扫描完整 `logcat`，测试 Key 命中 **0 次**，无明文泄露。F 已于 2026-12-22 复核通过：七要点逐项核对均与代码实现吻合（Keystore AES-GCM、`allowBackup=false` + `noBackupFilesDir`、`ModelAdapter` 强制不跟随重定向），JVM 定向复跑 49/49 通过，无脱敏问题；记录见 [f-r10-review-2026-12-22](evidence/f-r10-review-2026-12-22/verification.md)。
 - **R06 基础版升级与恢复真机记录（待 C 复核）**：
   - 同设备全新安装基础版 `9fc8810` debug 包并构造学期、手工课 `R06-Course`、已完成任务 `R06-Task－Done` 与待办任务 `R06－Task－Todo`；使用 `adb install -r` **不卸载直接覆盖安装**至当前 BYOK 集成版（`firstInstallTime` 保持不变、`lastUpdateTime` 更新）；
   - 升级后 0 崩溃，默认 AI 关闭且 `no_backup/byok` 未初始化；拉取 SQLite 全表核对确认 `PRAGMA user_version = 5`，学期、课程、排课与任务（含完成时间与版本号）100% 无损保留；
   - 真机仪器测试另实证 v1 有数据/空库连续迁移至 v5、关闭 AI 可用，以及一致关闭业务库后的备份复制恢复（排除 BYOK 凭据目录，墓碑、幂等回执与课程缓存均完整恢复）。
 - **R05 交错并发与版本冲突真机核验（D 已复核通过，2026-12-22）**：
   - 真机磁盘 Room + 真实 `SyncCoordinator` + `TaskWriteTools` + `GatedTaskWriteConfirmationPort` 实证 3 项通过：教务同步与手动修改均使旧 Agent 预览被拒（`VERSION_CONFLICT`）；同版本手动与 Agent 真并发恰有 1 方成功、另 1 方拒写；同步拉取期间发生的 Agent 与手动修改在迟到同步落库时受保护（`protectedCount == 1`），不静默覆盖。D 已于 2026-12-22 复核通过（无 P0/P1/P2，记录见证据文末 §七）。
+
+- **复核状态**：R05 已由 D 复核通过（2026-12-22，见证据文末 §七）、R10 已由 F 复核通过（2026-12-22，见 [f-r10-review-2026-12-22](evidence/f-r10-review-2026-12-22/verification.md)）；R06 待 C 复核。
 
 连接测试设备后的定向命令：
 

@@ -1,0 +1,219 @@
+[
+ {
+  "case": "r09a-http-url-rejected",
+  "base_url": "http://api.deepseek.com",
+  "model": "deepseek-flash",
+  "key": "sk-ok",
+  "url_validation": {
+   "inline_errors": [
+    "模型接口仅允许 HTTPS"
+   ],
+   "save_attempted": true
+  },
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "connection": [
+   "请先保存配置修改",
+   "开始连接测试"
+  ],
+  "tool": [
+   "请先保存配置修改",
+   "开始工具能力测试"
+  ],
+  "switch": null,
+  "mock_log": [
+   "17:27:09 TLS mock up 0.0.0.0:8888 cert=C:/Users/12196/.pi/ck-test-ca/default.crt",
+   "17:27:11 TCP accept from ('127.0.0.1', 51522)",
+   "17:27:11 TLS handshake OK, cipher=TLS_AES_256_GCM_SHA384"
+  ],
+  "rank": 1
+ },
+ {
+  "case": "r09b-invalid-url-rejected",
+  "base_url": "https://",
+  "model": "deepseek-flash",
+  "key": "sk-ok",
+  "url_validation": {
+   "inline_errors": [
+    "请输入有效的 HTTPS 接口地址"
+   ],
+   "save_attempted": true
+  },
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "connection": [
+   "请先保存配置修改",
+   "开始连接测试"
+  ],
+  "tool": [
+   "请先保存配置修改",
+   "开始工具能力测试"
+  ],
+  "switch": null,
+  "mock_log": [
+   "17:27:09 TLS mock up 0.0.0.0:8888 cert=C:/Users/12196/.pi/ck-test-ca/default.crt",
+   "17:27:11 TCP accept from ('127.0.0.1', 51522)",
+   "17:27:11 TLS handshake OK, cipher=TLS_AES_256_GCM_SHA384"
+  ],
+  "rank": 1
+ },
+ {
+  "case": "r09c-wrong-key",
+  "base_url": "https://api.deepseek.com:7777",
+  "model": "deepseek-flash",
+  "key": "sk-wrong-key-000",
+  "url_validation": {
+   "inline_errors": [],
+   "save_attempted": true
+  },
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••-000",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "connection": [
+   "密钥鉴权失败，请检查或替换 API Key",
+   "开始连接测试"
+  ],
+  "tool": [
+   "密钥鉴权失败，请检查或替换 API Key",
+   "开始工具能力测试"
+  ],
+  "switch": null,
+  "mock_log": [
+   "17:30:58 TCP accept from ('127.0.0.1', 52139)",
+   "17:30:58 TLS handshake OK, cipher=TLS_AES_256_GCM_SHA384",
+   "17:30:58 REQ key='sk-wrong-key-000' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:30:58 unknown key 'sk-wrong-key-000' -> 401",
+   "17:31:08 REQ key='sk-wrong-key-000' len=488 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"\\xe8\\xaf\\xb7\\xe8\\xb0\\x83\\xe7\\x94\\xa8 get_weather \\xe5\\xb7\\xa5\\xe5\\x85\\xb7\\xe6\\x9f\\xa5\\xe8\\xaf\\xa2\\xe5\\x9f\\x8e\\xe5\\xb8\\x82\\xef\\xbc\\x9a\\xe5\\x8c\\x97\\xe4\\xba\\xac \\xe7\\x9a\\x84\\xe8\\x99\\x9a\\xe6\\x9e\\x84\\xe5\\xa4\\xa9\\xe6\\xb0\\x94\\xe3\\x80\\x82\\xe4\\xb8\\x8d\\xe8\\xa6\\x81\\xe7\\x94\\xa8\\xe6\\x96\\x87\\xe5\\xad\\x97\\xe5\\x9b\\x9e\\xe7\\xad\\x94\\xe3\\x80\\x82\"}],\"max_tokens\":2048,\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"type\":\"function\",\"functio'",
+   "17:31:08 unknown key 'sk-wrong-key-000' -> 401"
+  ],
+  "rank": 2
+ },
+ {
+  "case": "r09d-wrong-model",
+  "base_url": "https://api.deepseek.com:7777",
+  "model": "unknown-model-x",
+  "key": "sk-ok",
+  "url_validation": {
+   "inline_errors": [],
+   "save_attempted": true
+  },
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "connection": [
+   "接口地址或模型不存在，请核对 Base URL 与模型名称",
+   "开始连接测试"
+  ],
+  "tool": [
+   "接口地址或模型不存在，请核对 Base URL 与模型名称",
+   "开始工具能力测试"
+  ],
+  "switch": null,
+  "mock_log": [
+   "17:31:08 REQ key='sk-wrong-key-000' len=488 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"\\xe8\\xaf\\xb7\\xe8\\xb0\\x83\\xe7\\x94\\xa8 get_weather \\xe5\\xb7\\xa5\\xe5\\x85\\xb7\\xe6\\x9f\\xa5\\xe8\\xaf\\xa2\\xe5\\x9f\\x8e\\xe5\\xb8\\x82\\xef\\xbc\\x9a\\xe5\\x8c\\x97\\xe4\\xba\\xac \\xe7\\x9a\\x84\\xe8\\x99\\x9a\\xe6\\x9e\\x84\\xe5\\xa4\\xa9\\xe6\\xb0\\x94\\xe3\\x80\\x82\\xe4\\xb8\\x8d\\xe8\\xa6\\x81\\xe7\\x94\\xa8\\xe6\\x96\\x87\\xe5\\xad\\x97\\xe5\\x9b\\x9e\\xe7\\xad\\x94\\xe3\\x80\\x82\"}],\"max_tokens\":2048,\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"type\":\"function\",\"functio'",
+   "17:31:08 unknown key 'sk-wrong-key-000' -> 401",
+   "17:32:13 REQ key='sk-ok' len=104 body=b'{\"model\":\"unknown-model-x\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:32:13 model unknown-model-x -> 404 model_not_found",
+   "17:32:27 REQ key='sk-ok' len=489 body=b'{\"model\":\"unknown-model-x\",\"messages\":[{\"role\":\"user\",\"content\":\"\\xe8\\xaf\\xb7\\xe8\\xb0\\x83\\xe7\\x94\\xa8 get_weather \\xe5\\xb7\\xa5\\xe5\\x85\\xb7\\xe6\\x9f\\xa5\\xe8\\xaf\\xa2\\xe5\\x9f\\x8e\\xe5\\xb8\\x82\\xef\\xbc\\x9a\\xe5\\x8c\\x97\\xe4\\xba\\xac \\xe7\\x9a\\x84\\xe8\\x99\\x9a\\xe6\\x9e\\x84\\xe5\\xa4\\xa9\\xe6\\xb0\\x94\\xe3\\x80\\x82\\xe4\\xb8\\x8d\\xe8\\xa6\\x81\\xe7\\x94\\xa8\\xe6\\x96\\x87\\xe5\\xad\\x97\\xe5\\x9b\\x9e\\xe7\\xad\\x94\\xe3\\x80\\x82\"}],\"max_tokens\":2048,\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"type\":\"function\",\"functi'",
+   "17:32:27 model unknown-model-x -> 404 model_not_found"
+  ],
+  "rank": 3
+ },
+ {
+  "case": "r09e-tools-not-supported",
+  "base_url": "https://api.deepseek.com:7777",
+  "model": "no-tool-support",
+  "key": "sk-ok",
+  "url_validation": {
+   "inline_errors": [],
+   "save_attempted": true
+  },
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "connection": [
+   "已通过 · 24 ms",
+   "连接测试通过（api.deepseek.com）",
+   "token 用量：输入 12 · 输出 8 · 合计 20"
+  ],
+  "tool": [
+   "模型未返回工具调用，不能启用 Agent；请更换支持工具调用的模型",
+   "开始工具能力测试"
+  ],
+  "switch": null,
+  "mock_log": [
+   "17:32:13 model unknown-model-x -> 404 model_not_found",
+   "17:32:27 REQ key='sk-ok' len=489 body=b'{\"model\":\"unknown-model-x\",\"messages\":[{\"role\":\"user\",\"content\":\"\\xe8\\xaf\\xb7\\xe8\\xb0\\x83\\xe7\\x94\\xa8 get_weather \\xe5\\xb7\\xa5\\xe5\\x85\\xb7\\xe6\\x9f\\xa5\\xe8\\xaf\\xa2\\xe5\\x9f\\x8e\\xe5\\xb8\\x82\\xef\\xbc\\x9a\\xe5\\x8c\\x97\\xe4\\xba\\xac \\xe7\\x9a\\x84\\xe8\\x99\\x9a\\xe6\\x9e\\x84\\xe5\\xa4\\xa9\\xe6\\xb0\\x94\\xe3\\x80\\x82\\xe4\\xb8\\x8d\\xe8\\xa6\\x81\\xe7\\x94\\xa8\\xe6\\x96\\x87\\xe5\\xad\\x97\\xe5\\x9b\\x9e\\xe7\\xad\\x94\\xe3\\x80\\x82\"}],\"max_tokens\":2048,\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"type\":\"function\",\"functi'",
+   "17:32:27 model unknown-model-x -> 404 model_not_found",
+   "17:33:32 REQ key='sk-ok' len=104 body=b'{\"model\":\"no-tool-support\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:33:46 REQ key='sk-ok' len=489 body=b'{\"model\":\"no-tool-support\",\"messages\":[{\"role\":\"user\",\"content\":\"\\xe8\\xaf\\xb7\\xe8\\xb0\\x83\\xe7\\x94\\xa8 get_weather \\xe5\\xb7\\xa5\\xe5\\x85\\xb7\\xe6\\x9f\\xa5\\xe8\\xaf\\xa2\\xe5\\x9f\\x8e\\xe5\\xb8\\x82\\xef\\xbc\\x9a\\xe5\\x8c\\x97\\xe4\\xba\\xac \\xe7\\x9a\\x84\\xe8\\x99\\x9a\\xe6\\x9e\\x84\\xe5\\xa4\\xa9\\xe6\\xb0\\x94\\xe3\\x80\\x82\\xe4\\xb8\\x8d\\xe8\\xa6\\x81\\xe7\\x94\\xa8\\xe6\\x96\\x87\\xe5\\xad\\x97\\xe5\\x9b\\x9e\\xe7\\xad\\x94\\xe3\\x80\\x82\"}],\"max_tokens\":2048,\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"type\":\"function\",\"functi'",
+   "17:33:46 model no-tool-support -> 200 content only (ignores tools)"
+  ],
+  "rank": 4
+ },
+ {
+  "case": "r09f-both-pass",
+  "base_url": "https://api.deepseek.com:7777",
+  "model": "deepseek-flash",
+  "key": "sk-ok",
+  "url_validation": {
+   "inline_errors": [],
+   "save_attempted": true
+  },
+  "key_state": [
+   "密钥仅在本次运行中可用",
+   "已保存密钥：••••",
+   "密钥草稿已清除",
+   "保存 / 替换密钥",
+   "清除本机密钥",
+   "清除本机密钥不等于撤销服务商密钥。"
+  ],
+  "connection": [
+   "已通过 · 28 ms",
+   "连接测试通过（api.deepseek.com）",
+   "token 用量：输入 12 · 输出 8 · 合计 20"
+  ],
+  "tool": [
+   "已通过 · 10 ms",
+   "工具能力测试通过（api.deepseek.com）",
+   "token 用量：输入 12 · 输出 8 · 合计 20"
+  ],
+  "switch": null,
+  "mock_log": [
+   "17:32:27 model unknown-model-x -> 404 model_not_found",
+   "17:33:32 REQ key='sk-ok' len=104 body=b'{\"model\":\"no-tool-support\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:33:46 REQ key='sk-ok' len=489 body=b'{\"model\":\"no-tool-support\",\"messages\":[{\"role\":\"user\",\"content\":\"\\xe8\\xaf\\xb7\\xe8\\xb0\\x83\\xe7\\x94\\xa8 get_weather \\xe5\\xb7\\xa5\\xe5\\x85\\xb7\\xe6\\x9f\\xa5\\xe8\\xaf\\xa2\\xe5\\x9f\\x8e\\xe5\\xb8\\x82\\xef\\xbc\\x9a\\xe5\\x8c\\x97\\xe4\\xba\\xac \\xe7\\x9a\\x84\\xe8\\x99\\x9a\\xe6\\x9e\\x84\\xe5\\xa4\\xa9\\xe6\\xb0\\x94\\xe3\\x80\\x82\\xe4\\xb8\\x8d\\xe8\\xa6\\x81\\xe7\\x94\\xa8\\xe6\\x96\\x87\\xe5\\xad\\x97\\xe5\\x9b\\x9e\\xe7\\xad\\x94\\xe3\\x80\\x82\"}],\"max_tokens\":2048,\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"type\":\"function\",\"functi'",
+   "17:33:46 model no-tool-support -> 200 content only (ignores tools)",
+   "17:34:50 REQ key='sk-ok' len=103 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":64,\"stream\":false}'",
+   "17:35:04 REQ key='sk-ok' len=488 body=b'{\"model\":\"deepseek-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"\\xe8\\xaf\\xb7\\xe8\\xb0\\x83\\xe7\\x94\\xa8 get_weather \\xe5\\xb7\\xa5\\xe5\\x85\\xb7\\xe6\\x9f\\xa5\\xe8\\xaf\\xa2\\xe5\\x9f\\x8e\\xe5\\xb8\\x82\\xef\\xbc\\x9a\\xe5\\x8c\\x97\\xe4\\xba\\xac \\xe7\\x9a\\x84\\xe8\\x99\\x9a\\xe6\\x9e\\x84\\xe5\\xa4\\xa9\\xe6\\xb0\\x94\\xe3\\x80\\x82\\xe4\\xb8\\x8d\\xe8\\xa6\\x81\\xe7\\x94\\xa8\\xe6\\x96\\x87\\xe5\\xad\\x97\\xe5\\x9b\\x9e\\xe7\\xad\\x94\\xe3\\x80\\x82\"}],\"max_tokens\":2048,\"stream\":false,\"tool_choice\":\"auto\",\"tools\":[{\"type\":\"function\",\"functio'"
+  ],
+  "rank": 5
+ }
+]

@@ -1,0 +1,36 @@
+17:05:25 TLS mock up 0.0.0.0:8888 cert=C:/Users/12196/.pi/ck-test-ca/default.crt
+17:05:28 TCP accept from ('127.0.0.1', 64070)
+17:05:28 TLS handshake FAILED from ('127.0.0.1', 64070): SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1028)')
+17:05:37 TCP accept from ('127.0.0.1', 64080)
+17:05:37 TLS handshake FAILED from ('127.0.0.1', 64080): SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1028)')
+17:06:57 TCP accept from ('127.0.0.1', 64258)
+17:06:57 TLS handshake FAILED from ('127.0.0.1', 64258): SSLError(1, '[SSL: SSLV3_ALERT_CERTIFICATE_UNKNOWN] sslv3 alert certificate unknown (_ssl.c:1028)')
+17:09:57 TCP accept from ('127.0.0.1', 64674)
+17:09:57 TLS handshake FAILED from ('127.0.0.1', 64674): SSLError(1, '[SSL: SSLV3_ALERT_CERTIFICATE_UNKNOWN] sslv3 alert certificate unknown (_ssl.c:1028)')
+17:11:36 TCP accept from ('127.0.0.1', 64872)
+17:11:36 TLS handshake FAILED from ('127.0.0.1', 64872): SSLError(1, '[SSL: SSLV3_ALERT_CERTIFICATE_UNKNOWN] sslv3 alert certificate unknown (_ssl.c:1028)')
+17:13:24 TCP accept from ('127.0.0.1', 65107)
+17:13:24 TLS handshake FAILED from ('127.0.0.1', 65107): SSLError(1, '[SSL: SSLV3_ALERT_CERTIFICATE_UNKNOWN] sslv3 alert certificate unknown (_ssl.c:1028)')
+17:13:45 TCP accept from ('127.0.0.1', 65130)
+17:13:45 TLS handshake OK, cipher=TLS_AES_256_GCM_SHA384
+17:13:53 TCP accept from ('127.0.0.1', 65133)
+17:13:53 TLS handshake OK, cipher=TLS_AES_256_GCM_SHA384
+17:16:00 TCP accept from ('127.0.0.1', 65359)
+17:16:00 TLS handshake OK, cipher=TLS_AES_256_GCM_SHA384
+17:16:00 REQ key='sk-wrong-key-000' len=103 body=b'{"model":"deepseek-flash","messages":[{"role":"user","content":"ping"}],"max_tokens":64,"stream":false}'
+17:16:00 unknown key 'sk-wrong-key-000' -> 401
+17:17:16 REQ key='sk-limit' len=103 body=b'{"model":"deepseek-flash","messages":[{"role":"user","content":"ping"}],"max_tokens":64,"stream":false}'
+17:17:16 sk-limit -> 429
+17:17:16 REQ key='sk-limit' len=103 body=b'{"model":"deepseek-flash","messages":[{"role":"user","content":"ping"}],"max_tokens":64,"stream":false}'
+17:17:16 sk-limit -> 429
+17:18:23 REQ key='sk-quota' len=103 body=b'{"model":"deepseek-flash","messages":[{"role":"user","content":"ping"}],"max_tokens":64,"stream":false}'
+17:18:23 sk-quota -> 402
+17:19:29 REQ key='sk-malformed' len=103 body=b'{"model":"deepseek-flash","messages":[{"role":"user","content":"ping"}],"max_tokens":64,"stream":false}'
+17:19:29 sk-malformed -> bad json
+17:20:35 REQ key='sk-http500' len=103 body=b'{"model":"deepseek-flash","messages":[{"role":"user","content":"ping"}],"max_tokens":64,"stream":false}'
+17:20:35 sk-http500
+17:21:42 REQ key='sk-ok' len=103 body=b'{"model":"deepseek-flash","messages":[{"role":"user","content":"ping"}],"max_tokens":64,"stream":false}'
+17:22:50 REQ key='sk-slow' len=103 body=b'{"model":"deepseek-flash","messages":[{"role":"user","content":"ping"}],"max_tokens":64,"stream":false}'
+17:22:50 sk-slow sleeping 120s
+17:24:50 handler error: ConnectionAbortedError(10053, '你的主机中的软件中止了一个已建立的连接。', None, 10053, None)
+17:24:50 handler error for ('127.0.0.1', 65359): ConnectionAbortedError(10053, '你的主机中的软件中止了一个已建立的连接。', None, 10053, None)
