@@ -1,0 +1,1582 @@
+[
+ {
+  "tag": "base-9fc8810-ai-off",
+  "device": "23113RKC6C",
+  "api": "34",
+  "android": "14",
+  "captured_at": "2026-12-23T22:11:03",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 218,
+    "WaitTime": 222,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 215,
+    "WaitTime": 219,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 225,
+    "WaitTime": 228,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 226,
+    "WaitTime": 235,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 229,
+    "WaitTime": 233,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 218,
+    "WaitTime": 223,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 218,
+    "WaitTime": 222,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 216,
+    "WaitTime": 222,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 220,
+    "WaitTime": 224,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 226,
+    "WaitTime": 229,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 216,
+    "WaitTime": 221,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 219,
+    "WaitTime": 226,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 228,
+    "WaitTime": 241,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 218,
+    "WaitTime": 229,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 217,
+    "WaitTime": 225,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 213,
+    "WaitTime": 217,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 222,
+    "WaitTime": 226,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 211,
+    "WaitTime": 215,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 234,
+    "WaitTime": 239,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 222,
+    "WaitTime": 231,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 211,
+   "median_ms": 218.5,
+   "mean_ms": 220.6,
+   "p90_ms": 228.1,
+   "p95_ms": 229.2,
+   "max_ms": 234
+  }
+ },
+ {
+  "tag": "1a81ec3-ai-off",
+  "device": "23113RKC6C",
+  "api": "34",
+  "android": "14",
+  "captured_at": "2026-12-23T22:12:23",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 230,
+    "WaitTime": 236,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 243,
+    "WaitTime": 246,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 228,
+    "WaitTime": 232,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 237,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 239,
+    "WaitTime": 254,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 234,
+    "WaitTime": 239,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 234,
+    "WaitTime": 237,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 226,
+    "WaitTime": 230,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 230,
+    "WaitTime": 235,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 235,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 233,
+    "WaitTime": 237,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 230,
+    "WaitTime": 236,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 229,
+    "WaitTime": 234,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 234,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 222,
+    "WaitTime": 227,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 241,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 228,
+    "WaitTime": 233,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 222,
+    "WaitTime": 229,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 228,
+    "WaitTime": 232,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 222,
+    "WaitTime": 226,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 222,
+   "median_ms": 230.0,
+   "mean_ms": 230.2,
+   "p90_ms": 234.5,
+   "p95_ms": 239.2,
+   "max_ms": 243
+  }
+ },
+ {
+  "tag": "1a81ec3-ai-idle",
+  "device": "23113RKC6C",
+  "api": "34",
+  "android": "14",
+  "captured_at": "2026-12-23T22:23:50",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 243,
+    "WaitTime": 251,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 234,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 682,
+    "WaitTime": 684,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 255,
+    "WaitTime": 263,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 224,
+    "WaitTime": 229,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 246,
+    "WaitTime": 254,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 236,
+    "WaitTime": 243,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 248,
+    "WaitTime": 253,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 235,
+    "WaitTime": 240,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 1909,
+    "WaitTime": 1912,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 239,
+    "WaitTime": 245,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 240,
+    "WaitTime": 246,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 248,
+    "WaitTime": 252,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 233,
+    "WaitTime": 238,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 242,
+    "WaitTime": 248,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 247,
+    "WaitTime": 252,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 220,
+    "WaitTime": 223,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 230,
+    "WaitTime": 236,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 238,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 238,
+    "WaitTime": 243,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 220,
+   "median_ms": 239.5,
+   "mean_ms": 343.9,
+   "p90_ms": 297.7,
+   "p95_ms": 743.4,
+   "max_ms": 1909
+  }
+ },
+ {
+  "tag": "1a81ec3-ai-idle-r2",
+  "device": "23113RKC6C",
+  "api": "34",
+  "android": "14",
+  "captured_at": "2026-12-23T22:25:17",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 297,
+    "WaitTime": 301,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 245,
+    "WaitTime": 253,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 230,
+    "WaitTime": 237,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 234,
+    "WaitTime": 239,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 241,
+    "WaitTime": 247,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 259,
+    "WaitTime": 265,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 240,
+    "WaitTime": 248,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 241,
+    "WaitTime": 246,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 225,
+    "WaitTime": 232,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 251,
+    "WaitTime": 259,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 243,
+    "WaitTime": 249,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 233,
+    "WaitTime": 239,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 242,
+    "WaitTime": 247,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 292,
+    "WaitTime": 299,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 251,
+    "WaitTime": 254,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 268,
+    "WaitTime": 274,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 230,
+    "WaitTime": 235,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 239,
+    "WaitTime": 247,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 246,
+    "WaitTime": 250,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 234,
+    "WaitTime": 238,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 225,
+   "median_ms": 241.5,
+   "mean_ms": 247.1,
+   "p90_ms": 270.4,
+   "p95_ms": 292.2,
+   "max_ms": 297
+  }
+ },
+ {
+  "tag": "1a81ec3-ai-idle-r3",
+  "device": "23113RKC6C",
+  "api": "34",
+  "android": "14",
+  "captured_at": "2026-12-23T22:26:50",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 381,
+    "WaitTime": 384,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 251,
+    "WaitTime": 262,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 237,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 245,
+    "WaitTime": 250,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 241,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 237,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 228,
+    "WaitTime": 233,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 235,
+    "WaitTime": 239,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 236,
+    "WaitTime": 240,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 228,
+    "WaitTime": 233,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 233,
+    "WaitTime": 239,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 238,
+    "WaitTime": 245,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 239,
+    "WaitTime": 248,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 237,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 238,
+    "WaitTime": 242,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 248,
+    "WaitTime": 255,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 235,
+    "WaitTime": 239,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 228,
+    "WaitTime": 235,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 239,
+    "WaitTime": 245,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 241,
+    "WaitTime": 247,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 228,
+   "median_ms": 235.5,
+   "mean_ms": 243.5,
+   "p90_ms": 248.3,
+   "p95_ms": 257.5,
+   "max_ms": 381
+  }
+ },
+ {
+  "tag": "1a81ec3-ai-idle-r4",
+  "device": "23113RKC6C",
+  "api": "34",
+  "android": "14",
+  "captured_at": "2026-12-23T22:28:22",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 269,
+    "WaitTime": 273,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 229,
+    "WaitTime": 234,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 241,
+    "WaitTime": 245,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 249,
+    "WaitTime": 254,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 250,
+    "WaitTime": 254,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 339,
+    "WaitTime": 342,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 331,
+    "WaitTime": 335,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 236,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 252,
+    "WaitTime": 256,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 227,
+    "WaitTime": 234,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 223,
+    "WaitTime": 232,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 219,
+    "WaitTime": 223,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 224,
+    "WaitTime": 229,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 234,
+    "WaitTime": 237,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 239,
+    "WaitTime": 245,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 235,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 226,
+    "WaitTime": 231,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 236,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 239,
+    "WaitTime": 245,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 234,
+    "WaitTime": 238,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 219,
+   "median_ms": 234.0,
+   "mean_ms": 245.9,
+   "p90_ms": 275.2,
+   "p95_ms": 331.4,
+   "max_ms": 339
+  }
+ },
+ {
+  "tag": "1a81ec3-ai-idle-r5",
+  "device": "23113RKC6C",
+  "api": "34",
+  "android": "14",
+  "captured_at": "2026-12-23T22:29:28",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 236,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 217,
+    "WaitTime": 221,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 223,
+    "WaitTime": 228,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 228,
+    "WaitTime": 232,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 239,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 237,
+    "WaitTime": 245,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 236,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 237,
+    "WaitTime": 244,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 221,
+    "WaitTime": 230,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 233,
+    "WaitTime": 241,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 236,
+    "WaitTime": 240,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 240,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 237,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 224,
+    "WaitTime": 231,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 253,
+    "WaitTime": 258,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 223,
+    "WaitTime": 227,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 235,
+    "WaitTime": 243,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 229,
+    "WaitTime": 235,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 229,
+    "WaitTime": 236,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 233,
+    "WaitTime": 238,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 217,
+   "median_ms": 232.0,
+   "mean_ms": 230.9,
+   "p90_ms": 237.0,
+   "p95_ms": 237.8,
+   "max_ms": 253
+  }
+ },
+ {
+  "tag": "1a81ec3-ai-idle-clean",
+  "device": "23113RKC6C",
+  "api": "34",
+  "android": "14",
+  "captured_at": "2026-12-23T22:30:53",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 236,
+    "WaitTime": 244,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 226,
+    "WaitTime": 230,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 235,
+    "WaitTime": 240,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 239,
+    "WaitTime": 245,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 242,
+    "WaitTime": 246,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 244,
+    "WaitTime": 252,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 225,
+    "WaitTime": 232,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 236,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 254,
+    "WaitTime": 258,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 225,
+    "WaitTime": 229,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 226,
+    "WaitTime": 230,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 226,
+    "WaitTime": 230,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 230,
+    "WaitTime": 234,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 234,
+    "WaitTime": 243,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 242,
+    "WaitTime": 246,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 233,
+    "WaitTime": 237,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 236,
+    "WaitTime": 244,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 237,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 228,
+    "WaitTime": 233,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 228,
+    "WaitTime": 235,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 225,
+   "median_ms": 232.5,
+   "mean_ms": 233.6,
+   "p90_ms": 242.2,
+   "p95_ms": 244.5,
+   "max_ms": 254
+  }
+ },
+ {
+  "tag": "base-9fc8810-clean",
+  "device": "23113RKC6C",
+  "api": "34",
+  "android": "14",
+  "captured_at": "2026-12-23T22:32:18",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 233,
+    "WaitTime": 239,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 288,
+    "WaitTime": 294,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 234,
+    "WaitTime": 237,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 237,
+    "WaitTime": 244,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 222,
+    "WaitTime": 229,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 224,
+    "WaitTime": 228,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 229,
+    "WaitTime": 234,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 237,
+    "WaitTime": 241,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 241,
+    "WaitTime": 247,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 238,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 235,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 222,
+    "WaitTime": 225,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 246,
+    "WaitTime": 253,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 240,
+    "WaitTime": 244,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 236,
+    "WaitTime": 240,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 235,
+    "WaitTime": 239,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 229,
+    "WaitTime": 235,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 232,
+    "WaitTime": 236,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 233,
+    "WaitTime": 241,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 225,
+    "WaitTime": 235,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 222,
+   "median_ms": 233.0,
+   "mean_ms": 235.3,
+   "p90_ms": 241.5,
+   "p95_ms": 248.1,
+   "max_ms": 288
+  }
+ },
+ {
+  "tag": "1a81ec3-ai-off-clean",
+  "device": "23113RKC6C",
+  "api": "34",
+  "android": "14",
+  "captured_at": "2026-12-23T22:34:59",
+  "cold": [
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 224,
+    "WaitTime": 227,
+    "run": 3,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 238,
+    "WaitTime": 243,
+    "run": 4,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 245,
+    "WaitTime": 253,
+    "run": 5,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 229,
+    "WaitTime": 234,
+    "run": 6,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 243,
+    "WaitTime": 252,
+    "run": 7,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 235,
+    "WaitTime": 238,
+    "run": 8,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 226,
+    "WaitTime": 233,
+    "run": 9,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 238,
+    "WaitTime": 243,
+    "run": 10,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 226,
+    "WaitTime": 234,
+    "run": 11,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 236,
+    "WaitTime": 241,
+    "run": 12,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 237,
+    "WaitTime": 244,
+    "run": 13,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 233,
+    "WaitTime": 240,
+    "run": 14,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 239,
+    "WaitTime": 247,
+    "run": 15,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 230,
+    "WaitTime": 236,
+    "run": 16,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 225,
+    "WaitTime": 231,
+    "run": 17,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 225,
+    "WaitTime": 229,
+    "run": 18,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 231,
+    "WaitTime": 237,
+    "run": 19,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 230,
+    "WaitTime": 236,
+    "run": 20,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 235,
+    "WaitTime": 240,
+    "run": 21,
+    "warmup": false
+   },
+   {
+    "LaunchState": "COLD",
+    "TotalTime": 229,
+    "WaitTime": 233,
+    "run": 22,
+    "warmup": false
+   }
+  ],
+  "summary": {
+   "count": 20,
+   "min_ms": 224,
+   "median_ms": 232.0,
+   "mean_ms": 232.7,
+   "p90_ms": 239.4,
+   "p95_ms": 243.1,
+   "max_ms": 245
+  }
+ }
+]
