@@ -1,23 +1,30 @@
 """R07 emulator cold-start measurement across AI states (AI off / AI idle)."""
+import argparse
 import json
+import os
+from pathlib import Path
 import re
 import statistics
 import subprocess
-import sys
 import time
 
-ADB = ["adb", "shell"]
+
 PKG = "com.coursekeeper"
 ACT = f"{PKG}/.MainActivity"
-OUT = "C:/Users/12196/.pi/tmp/r07.json"
 
 
-def sh(*a, t=25):
-    return subprocess.run(ADB + list(a), capture_output=True, timeout=t).stdout.decode("utf-8", "replace")
+def sh(*args, t=30):
+    serial = os.environ.get("ANDROID_SERIAL")
+    if not serial:
+        raise SystemExit("Set ANDROID_SERIAL to the selected test device first.")
+    result = subprocess.run(["adb", "-s", serial, "shell", *args], capture_output=True, timeout=t)
+    if result.returncode:
+        raise RuntimeError("ADB command failed, sampling stopped")
+    return result.stdout.decode("utf-8", "replace")
 
 
 def cold_start_once():
-    sh("shell", "am", "force-stop", PKG) if False else sh("am", "force-stop", PKG)
+    sh("am", "force-stop", PKG)
     time.sleep(1.0)
     out = sh("am", "start", "-W", "-n", ACT)
 
@@ -54,6 +61,8 @@ def measure(state, runs=20, warm=2):
         cold.append(s)
         time.sleep(1.0)
     kept = [c for c in cold if not c["warmup"]]
+    if not kept or any(r["LaunchState"] != "COLD" or r["TotalTime"] <= 0 for r in kept):
+        raise ValueError("Invalid cold-start sample, refusing to publish results")
     tt = [c["TotalTime"] for c in kept]
     wt = [c["WaitTime"] for c in kept]
     return {
@@ -69,23 +78,19 @@ def measure(state, runs=20, warm=2):
 
 
 def main():
-    state = sys.argv[1]
-    runs = int(sys.argv[2]) if len(sys.argv) > 2 else 20
-    rec = measure(state, runs)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tag")
+    parser.add_argument("runs", nargs="?", type=int, default=20)
+    parser.add_argument("--out", type=Path, required=True, help="New JSON file for this run")
+    args = parser.parse_args()
+    if args.runs < 1 or args.out.exists():
+        parser.error("Use a positive run count and a new output path")
+    rec = measure(args.tag, args.runs)
     rec["device"] = sh("getprop", "ro.product.model").strip()
     rec["api"] = sh("getprop", "ro.build.version.sdk").strip()
     rec["captured_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-    try:
-        with open(OUT, encoding="utf-8") as f:
-            prev = json.load(f)
-    except (OSError, ValueError):
-        prev = []
-    prev = [r for r in prev if r["state"] != state] + [rec]
-    try:
-        with open(OUT, "w", encoding="utf-8") as f:
-            json.dump(prev, f, ensure_ascii=False, indent=1)
-    except OSError as exc:
-        sys.stderr.write(f"write failed: {exc!r}\n")
+    with args.out.open("x", encoding="utf-8") as f:
+        json.dump([rec], f, ensure_ascii=False, indent=1)
     print(json.dumps(rec["summary"], indent=1))
 
 
